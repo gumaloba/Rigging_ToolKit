@@ -36,7 +36,7 @@
     "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R03_no_offset.ma", 
-    "seconds": 0.03, 
+    "seconds": 0.04, 
     "source_unchanged": true, 
     "status": "warnings"
   }, 
@@ -102,7 +102,7 @@
     "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R06_stray_joint.ma", 
-    "seconds": 0.03, 
+    "seconds": 0.04, 
     "source_unchanged": true, 
     "status": "fail"
   }, 
@@ -134,7 +134,7 @@
     "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R08_missing_texture.ma", 
-    "seconds": 0.03, 
+    "seconds": 0.04, 
     "source_unchanged": true, 
     "status": "fail"
   }, 
@@ -168,7 +168,7 @@
     "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R11_heavy_2000_joints.ma", 
-    "seconds": 0.56, 
+    "seconds": 0.57, 
     "source_unchanged": true, 
     "status": "pass"
   }

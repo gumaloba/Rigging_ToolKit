@@ -4,7 +4,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.0, 
+    "seconds": 0.01, 
     "status": "pass"
   }, 
   "T02_rotated": {
@@ -12,7 +12,7 @@
       "v1": "ok", 
       "v2": "control moved in world space"
     }, 
-    "seconds": 0.0, 
+    "seconds": 0.01, 
     "status": "regression"
   }, 
   "T03_keeps_parent": {
@@ -28,7 +28,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.01, 
+    "seconds": 0.0, 
     "status": "pass"
   }, 
   "T05_duplicate_names": {
@@ -76,7 +76,7 @@
       "v1": "ok", 
       "v2": "scene changed after a rejected call"
     }, 
-    "seconds": 0.0, 
+    "seconds": 0.01, 
     "status": "regression"
   }, 
   "T11_locked_channel": {
@@ -100,7 +100,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.0, 
+    "seconds": 0.01, 
     "status": "pass"
   }, 
   "T14_500_controls": {
@@ -108,7 +108,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.69, 
+    "seconds": 0.61, 
     "status": "pass"
   }
 }

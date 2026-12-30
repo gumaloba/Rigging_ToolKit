@@ -247,7 +247,7 @@ def build_shot(prop):
     ground = cmds.polyPlane(name='x_ground001_GEO', width=40, height=30,
                             constructionHistory=False)[0]
     cmds.sets(ground, forceElement='initialShadingGroup')
-    camera = cmds.camera(name='shotCam')[0]
+    camera = cmds.rename(cmds.camera()[0], 'shotCam')
     cmds.setAttr(camera + '.translate', 20, 18, 56)
     cmds.setAttr(camera + '.rotate', -9, 19, 0)
     cmds.playbackOptions(minTime=1, maxTime=24, animationStartTime=1,
