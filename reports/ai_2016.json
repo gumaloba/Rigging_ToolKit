@@ -1,0 +1,38 @@
+{
+  "E01_rotate_order": {
+    "findings": {
+      "v1": "ok"
+    }, 
+    "status": "pass"
+  }, 
+  "E02_moved_pivot": {
+    "findings": {
+      "v1": "l_arm001_CTRL moved in world space"
+    }, 
+    "status": "fail"
+  }, 
+  "E03_rotate_axis": {
+    "findings": {
+      "v1": "l_arm001_CTRL moved in world space"
+    }, 
+    "status": "fail"
+  }, 
+  "E04_negative_scale": {
+    "findings": {
+      "v1": "ok"
+    }, 
+    "status": "pass"
+  }, 
+  "E05_skewed_parent": {
+    "findings": {
+      "v1": "ok"
+    }, 
+    "status": "pass"
+  }, 
+  "E06_wildcard": {
+    "findings": {
+      "v1": "ok"
+    }, 
+    "status": "pass"
+  }
+}

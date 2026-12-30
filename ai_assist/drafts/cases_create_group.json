@@ -1,0 +1,165 @@
+{
+  "output": {
+    "cases": [
+      {
+        "call": [
+          "l_arm001_CTRL"
+        ],
+        "expect": "grouped",
+        "id": "E01_rotate_order",
+        "setup": [
+          {
+            "name": "l_arm001_CTRL",
+            "rotate": [
+              30,
+              45,
+              60
+            ],
+            "rotateOrder": 3,
+            "translate": [
+              1,
+              2,
+              3
+            ]
+          }
+        ],
+        "title": "Rotated control with a non-default rotate order",
+        "why": "The same angles give another orientation if the group uses the default order."
+      },
+      {
+        "call": [
+          "l_arm001_CTRL"
+        ],
+        "expect": "grouped",
+        "id": "E02_moved_pivot",
+        "setup": [
+          {
+            "movePivotTo": [
+              2,
+              0,
+              0
+            ],
+            "name": "l_arm001_CTRL",
+            "rotate": [
+              0,
+              0,
+              90
+            ],
+            "translate": [
+              1,
+              2,
+              3
+            ]
+          }
+        ],
+        "title": "Pivot moved after rotating the control",
+        "why": "Maya keeps the object in place with a hidden pivot offset, which is not a visible channel."
+      },
+      {
+        "call": [
+          "l_arm001_CTRL"
+        ],
+        "expect": "grouped",
+        "id": "E03_rotate_axis",
+        "setup": [
+          {
+            "name": "l_arm001_CTRL",
+            "rotateAxis": [
+              0,
+              45,
+              0
+            ],
+            "translate": [
+              1,
+              0,
+              0
+            ]
+          }
+        ],
+        "title": "Control with a rotate axis offset",
+        "why": "Rotate axis changes the orientation but is not part of the rotate channels."
+      },
+      {
+        "call": [
+          "l_arm001_CTRL"
+        ],
+        "expect": "grouped",
+        "id": "E04_negative_scale",
+        "setup": [
+          {
+            "name": "l_arm001_CTRL",
+            "rotate": [
+              0,
+              30,
+              0
+            ],
+            "scale": [
+              -1,
+              1,
+              1
+            ],
+            "translate": [
+              -3,
+              0,
+              0
+            ]
+          }
+        ],
+        "title": "Mirrored control with negative scale",
+        "why": "Riggers often mirror controls by scaling a side by -1."
+      },
+      {
+        "call": [
+          "l_arm001_CTRL"
+        ],
+        "expect": "grouped",
+        "id": "E05_skewed_parent",
+        "setup": [
+          {
+            "name": "x_top001_GRP",
+            "scale": [
+              1,
+              3,
+              1
+            ]
+          },
+          {
+            "name": "l_arm001_CTRL",
+            "parent": "x_top001_GRP",
+            "rotate": [
+              0,
+              0,
+              45
+            ],
+            "translate": [
+              0,
+              1,
+              0
+            ]
+          }
+        ],
+        "title": "Rotated control under a parent with uneven scale",
+        "why": "The combination produces shear in world space."
+      },
+      {
+        "call": [
+          "l_arm*_CTRL"
+        ],
+        "expect": "rejected",
+        "id": "E06_wildcard",
+        "setup": [
+          {
+            "name": "l_arm001_CTRL"
+          },
+          {
+            "name": "l_arm002_CTRL"
+          }
+        ],
+        "title": "Wildcard that matches two controls",
+        "why": "A pattern should not silently group more nodes than the caller expects."
+      }
+    ]
+  },
+  "request_sha256": "8eccfb346aacb3006706b778a3d9b380118247e13d229310c6051b6c598e30d3",
+  "written_by": "Claude Opus 5.6 in a Claude Code session, not through the API"
+}

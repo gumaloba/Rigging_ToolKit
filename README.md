@@ -6,12 +6,12 @@ A small QA portfolio for Maya pipeline tools: read-only rig validation, automate
 |---|---|
 | **Rig QA**: finds rig errors without modifying the scene | Done |
 | **Tool Regression**: compares two versions of a rigging tool | Done |
-| **AI assist**: drafts bug reports and edge cases for human review | Planned |
+| **AI assist**: drafts bug reports and edge cases for human review | Done, drafts awaiting review |
 
 ## Run
 
 ```powershell
-# Both suites on both Maya versions, plus a parity check
+# All suites on both Maya versions, plus a parity check
 powershell -ExecutionPolicy Bypass -File run_tests.ps1
 ```
 
@@ -46,6 +46,23 @@ Controls (zeroed, offset group), joints (scale, single root), names (duplicates,
 
 The other 10 cases pass on both versions.
 
+## AI assist
+
+Fixed rules decide what passes or fails. AI only writes drafts, and a person approves each one.
+
+1. `ai_assist.request` collects real test evidence into a request file.
+2. The model answers with a bug draft, or with edge cases described as data.
+3. `ai_assist.guard` refuses drafts with invented nodes or Maya versions, lowered severity, unknown fields or outdated evidence.
+4. `ai_assist.review` records who approved or rejected each draft. Only approved cases become tests.
+
+```powershell
+& "C:\Program Files\Autodesk\Maya2020\bin\mayapy.exe" -m ai_assist.review list
+```
+
+**Result so far:** two of the six proposed cases (`E02_moved_pivot` and `E03_rotate_axis`) fail on v1, which had passed all 14 existing cases. These are real defects, not planted ones.
+
+The demo needs no API key. The saved drafts were written by Claude Opus 5.6 in a Claude Code session. `ai_assist/live.py` requests new ones through the Claude API; **it has not been run yet**.
+
 ## Documents
 
 See [TEST_PLAN.md](TEST_PLAN.md) for cases, [reports](reports) for real results, and [BUG-001](bugs/BUG-001.md) for a real bug this suite caught in its own tool. [BUG-002](bugs/BUG-002.md) documents a planted one.
@@ -60,6 +77,7 @@ See [TEST_PLAN.md](TEST_PLAN.md) for cases, [reports](reports) for real results,
 ## Limits
 
 - Python 3 (Maya 2022 and later) is **not tested**. The code avoids Python 2-only syntax, but no result is claimed.
+- The AI rules catch invented names and versions, not every wrong statement. Human review is still required.
 - Windows only. No Linux, macOS, Houdini or render farm coverage.
 - Script nodes are disabled when a scene is opened, but `.ma` files are still parsed by Maya. This is not a sandbox for untrusted files.
 - Maya reports nothing when a saved connection points to a missing node, so Rig QA cannot flag it.

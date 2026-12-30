@@ -1,0 +1,88 @@
+{
+  "evidence": {
+    "case": "R07_orphan_constraint", 
+    "case_source": "def orphan_constraint():\n    clean()\n    pairs = cmds.listConnections('x_spine001_PAC.target', source=True,\n                                 destination=False, plugs=True,\n                                 connections=True)\n    for dst, src in zip(pairs[::2], pairs[1::2]):\n        if not src.startswith('x_spine001_PAC'):\n            cmds.disconnectAttr(src, dst)\n", 
+    "results": {
+      "Maya 2016": {
+        "findings": [
+          {
+            "code": "CONSTRAINT_NO_SOURCE", 
+            "message": "No driver object is connected.", 
+            "node": "|x_rig001_GRP|x_root001_JNT|x_spine001_JNT|x_spine001_PAC", 
+            "severity": "error"
+          }
+        ], 
+        "status": "fail"
+      }, 
+      "Maya 2020": {
+        "findings": [
+          {
+            "code": "CONSTRAINT_NO_SOURCE", 
+            "message": "No driver object is connected.", 
+            "node": "|x_rig001_GRP|x_root001_JNT|x_spine001_JNT|x_spine001_PAC", 
+            "severity": "error"
+          }
+        ], 
+        "status": "fail"
+      }
+    }, 
+    "suite": "rigqa"
+  }, 
+  "kind": "bug", 
+  "prompt": "Draft a bug report for a Maya pipeline team from the evidence below. Use only facts in the evidence: do not invent nodes, versions or numbers. State the cause as a possibility. Rules have already decided that this is a failure; do not argue with the result. A person will review the draft.", 
+  "schema": {
+    "additionalProperties": false, 
+    "properties": {
+      "actual": {
+        "type": "string"
+      }, 
+      "expected": {
+        "type": "string"
+      }, 
+      "impact": {
+        "type": "string"
+      }, 
+      "possible_cause": {
+        "type": "string"
+      }, 
+      "priority": {
+        "enum": [
+          "high", 
+          "medium", 
+          "low"
+        ], 
+        "type": "string"
+      }, 
+      "severity": {
+        "enum": [
+          "critical", 
+          "high", 
+          "medium", 
+          "low"
+        ], 
+        "type": "string"
+      }, 
+      "steps": {
+        "items": {
+          "type": "string"
+        }, 
+        "type": "array"
+      }, 
+      "title": {
+        "type": "string"
+      }
+    }, 
+    "required": [
+      "actual", 
+      "expected", 
+      "impact", 
+      "possible_cause", 
+      "priority", 
+      "severity", 
+      "steps", 
+      "title"
+    ], 
+    "type": "object"
+  }, 
+  "sha256": "c7aab7fea6fbf41f6fd3e55f0c2cc49da7c250322c469e2c078ae4edf3d2e559"
+}

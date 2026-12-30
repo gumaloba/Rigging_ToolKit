@@ -48,3 +48,13 @@ Every case runs on the baseline and on the candidate, each in a new scene.
 - v2 fails only the four cases linked to planted defects.
 - Both Maya versions return identical results.
 - A control grouped by v1 has no Rig QA findings.
+
+## AI assist
+
+| Case | Expected |
+|---|---|
+| Invented node or Maya version, lowered severity, unknown field, undefined node, unknown author | Draft refused |
+| Evidence changed after the draft was written | Draft refused as stale |
+| Approval without a reviewer name | Rejected |
+| Pending or rejected edge case | Never used as a test |
+| Approved edge case | Must pass on `create_group` v1 |

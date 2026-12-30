@@ -1,0 +1,127 @@
+{
+  "evidence": {
+    "behaviour": [
+      "Create Group v1: put a zeroed offset group above each control.\n\nThe control keeps its world position and ends with default channels.\nInput is validated first, so a bad node never leaves the scene half changed.\n", 
+      "Return the full path of each control's offset group, in input order."
+    ], 
+    "existing_cases": [
+      "T01_translated", 
+      "T02_rotated", 
+      "T03_keeps_parent", 
+      "T04_keeps_children", 
+      "T05_duplicate_names", 
+      "T06_namespace", 
+      "T07_nested_batch", 
+      "T08_single_undo", 
+      "T09_missing_node", 
+      "T10_batch_is_atomic", 
+      "T11_locked_channel", 
+      "T12_name_collision", 
+      "T13_run_twice", 
+      "T14_500_controls"
+    ], 
+    "tool": "create_group v1"
+  }, 
+  "kind": "cases", 
+  "prompt": "Propose edge cases for the Maya tool below that the existing cases do not cover. Describe each scene as data with the schema fields only; do not write code. List parents before children. \"grouped\" means the tool must keep world positions and zero each called control. \"rejected\" means it must raise ValueError and leave the scene unchanged. movePivotTo moves the pivots in object space after the transforms are set, and keeps the object in place. A person will approve each case.", 
+  "schema": {
+    "additionalProperties": false, 
+    "properties": {
+      "cases": {
+        "items": {
+          "additionalProperties": false, 
+          "properties": {
+            "call": {
+              "items": {
+                "type": "string"
+              }, 
+              "type": "array"
+            }, 
+            "expect": {
+              "enum": [
+                "grouped", 
+                "rejected"
+              ], 
+              "type": "string"
+            }, 
+            "id": {
+              "type": "string"
+            }, 
+            "setup": {
+              "items": {
+                "additionalProperties": false, 
+                "properties": {
+                  "movePivotTo": {
+                    "items": {
+                      "type": "number"
+                    }, 
+                    "type": "array"
+                  }, 
+                  "name": {
+                    "type": "string"
+                  }, 
+                  "parent": {
+                    "type": "string"
+                  }, 
+                  "rotate": {
+                    "items": {
+                      "type": "number"
+                    }, 
+                    "type": "array"
+                  }, 
+                  "rotateAxis": {
+                    "items": {
+                      "type": "number"
+                    }, 
+                    "type": "array"
+                  }, 
+                  "rotateOrder": {
+                    "type": "integer"
+                  }, 
+                  "scale": {
+                    "items": {
+                      "type": "number"
+                    }, 
+                    "type": "array"
+                  }, 
+                  "translate": {
+                    "items": {
+                      "type": "number"
+                    }, 
+                    "type": "array"
+                  }
+                }, 
+                "required": [
+                  "name"
+                ], 
+                "type": "object"
+              }, 
+              "type": "array"
+            }, 
+            "title": {
+              "type": "string"
+            }, 
+            "why": {
+              "type": "string"
+            }
+          }, 
+          "required": [
+            "call", 
+            "expect", 
+            "id", 
+            "setup", 
+            "title", 
+            "why"
+          ], 
+          "type": "object"
+        }, 
+        "type": "array"
+      }
+    }, 
+    "required": [
+      "cases"
+    ], 
+    "type": "object"
+  }, 
+  "sha256": "8eccfb346aacb3006706b778a3d9b380118247e13d229310c6051b6c598e30d3"
+}

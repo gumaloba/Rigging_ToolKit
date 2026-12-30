@@ -4,7 +4,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.0, 
+    "seconds": 0.01, 
     "status": "pass"
   }, 
   "T02_rotated": {
@@ -20,7 +20,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.01, 
+    "seconds": 0.0, 
     "status": "pass"
   }, 
   "T04_keeps_children": {
@@ -28,7 +28,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.0, 
+    "seconds": 0.01, 
     "status": "pass"
   }, 
   "T05_duplicate_names": {
@@ -44,7 +44,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.0, 
+    "seconds": 0.01, 
     "status": "pass"
   }, 
   "T07_nested_batch": {
@@ -60,7 +60,7 @@
       "v1": "ok", 
       "v2": "one undo does not restore the scene"
     }, 
-    "seconds": 0.01, 
+    "seconds": 0.0, 
     "status": "regression"
   }, 
   "T09_missing_node": {
@@ -92,7 +92,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.01, 
+    "seconds": 0.0, 
     "status": "pass"
   }, 
   "T13_run_twice": {
