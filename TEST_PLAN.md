@@ -1,6 +1,8 @@
-# Rig QA test plan
+# Test plan
 
-**Scope:** `rigqa` on Maya 2016 and 2020, Windows, without the UI.
+**Scope:** `rigqa` and `create_group` on Maya 2016 and 2020, Windows, without the UI.
+
+## Rig QA
 
 | ID | Scene | Expected |
 |---|---|---|
@@ -24,3 +26,25 @@
 - Every case returns exactly the expected findings.
 - Both Maya versions return identical findings for the R01–R11 generated scenes.
 - The source file's SHA-256 is identical before and after each check.
+
+## Tool Regression
+
+Every case runs on the baseline and on the candidate, each in a new scene.
+
+| ID | Case | Expected |
+|---|---|---|
+| T01–T02 | Translated; rotated control | World position kept, channels zeroed |
+| T03–T04 | Control with parent; with children | Hierarchy and world position kept |
+| T05–T06 | Duplicate short names; namespace | Correct control; group in the same namespace |
+| T07 | Parent and child in one batch | Correct order, returned paths are valid |
+| T08 | One undo | Scene fully restored |
+| T09–T12 | Missing node, mixed batch, locked channel, name collision | Rejected, scene unchanged |
+| T13 | Run twice | Second run changes nothing |
+| T14 | 500 controls | Finishes; time is recorded |
+
+**Exit criteria**
+
+- v1 passes every case.
+- v2 fails only the four cases linked to planted defects.
+- Both Maya versions return identical results.
+- A control grouped by v1 has no Rig QA findings.

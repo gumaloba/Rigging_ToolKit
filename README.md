@@ -5,13 +5,13 @@ A small QA portfolio for Maya pipeline tools: read-only rig validation, automate
 | Module | Status |
 |---|---|
 | **Rig QA**: finds rig errors without modifying the scene | Done |
-| **Tool Regression**: compares two versions of a rigging tool | Planned |
+| **Tool Regression**: compares two versions of a rigging tool | Done |
 | **AI assist**: drafts bug reports and edge cases for human review | Planned |
 
 ## Run
 
 ```powershell
-# Full suite on both Maya versions, plus a parity check
+# Both suites on both Maya versions, plus a parity check
 powershell -ExecutionPolicy Bypass -File run_tests.ps1
 ```
 
@@ -22,11 +22,33 @@ powershell -ExecutionPolicy Bypass -File run_tests.ps1
 
 Exit codes: `0` no errors, `1` errors found, `2` a scene could not be checked.
 
-## What it checks
+```powershell
+# Compare two versions of the tool
+& "C:\Program Files\Autodesk\Maya2020\bin\mayapy.exe" -m toolreg.run --baseline v1 --candidate v2
+```
+
+Exit codes: `0` no regressions, `1` regressions found.
+
+## What Rig QA checks
 
 Controls (zeroed, offset group), joints (scale, single root), names (duplicates, convention), constraints without a driver, missing references and textures, and empty, corrupt or truncated files.
 
-See [TEST_PLAN.md](TEST_PLAN.md) for cases, [reports](reports) for real results, and [BUG-001](bugs/BUG-001.md) for a bug this suite caught in its own tool.
+## What Tool Regression shows
+
+`create_group` puts a zeroed offset group above each control. v1 is the baseline. v2 adds a `suffix` option and contains **four defects planted on purpose**. The same 14 cases run on both:
+
+| Planted defect in v2 | Caught by |
+|---|---|
+| Rotation is not copied | T02: control moves in world space |
+| Nodes handled by short name | T05: fails with duplicate names |
+| Undo chunk removed | T08: one undo does not restore the scene |
+| Validation inside the loop | T10: a rejected batch leaves the scene changed |
+
+The other 10 cases pass on both versions.
+
+## Documents
+
+See [TEST_PLAN.md](TEST_PLAN.md) for cases, [reports](reports) for real results, and [BUG-001](bugs/BUG-001.md) for a real bug this suite caught in its own tool. [BUG-002](bugs/BUG-002.md) documents a planted one.
 
 ## Tested on
 

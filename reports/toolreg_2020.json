@@ -1,0 +1,114 @@
+{
+  "T01_translated": {
+    "findings": {
+      "v1": "ok", 
+      "v2": "ok"
+    }, 
+    "seconds": 0.01, 
+    "status": "pass"
+  }, 
+  "T02_rotated": {
+    "findings": {
+      "v1": "ok", 
+      "v2": "control moved in world space"
+    }, 
+    "seconds": 0.01, 
+    "status": "regression"
+  }, 
+  "T03_keeps_parent": {
+    "findings": {
+      "v1": "ok", 
+      "v2": "ok"
+    }, 
+    "seconds": 0.01, 
+    "status": "pass"
+  }, 
+  "T04_keeps_children": {
+    "findings": {
+      "v1": "ok", 
+      "v2": "ok"
+    }, 
+    "seconds": 0.01, 
+    "status": "pass"
+  }, 
+  "T05_duplicate_names": {
+    "findings": {
+      "v1": "ok", 
+      "v2": "raised ValueError"
+    }, 
+    "seconds": 0.01, 
+    "status": "regression"
+  }, 
+  "T06_namespace": {
+    "findings": {
+      "v1": "ok", 
+      "v2": "ok"
+    }, 
+    "seconds": 0.0, 
+    "status": "pass"
+  }, 
+  "T07_nested_batch": {
+    "findings": {
+      "v1": "ok", 
+      "v2": "ok"
+    }, 
+    "seconds": 0.01, 
+    "status": "pass"
+  }, 
+  "T08_single_undo": {
+    "findings": {
+      "v1": "ok", 
+      "v2": "one undo does not restore the scene"
+    }, 
+    "seconds": 0.01, 
+    "status": "regression"
+  }, 
+  "T09_missing_node": {
+    "findings": {
+      "v1": "ok", 
+      "v2": "ok"
+    }, 
+    "seconds": 0.01, 
+    "status": "pass"
+  }, 
+  "T10_batch_is_atomic": {
+    "findings": {
+      "v1": "ok", 
+      "v2": "scene changed after a rejected call"
+    }, 
+    "seconds": 0.01, 
+    "status": "regression"
+  }, 
+  "T11_locked_channel": {
+    "findings": {
+      "v1": "ok", 
+      "v2": "ok"
+    }, 
+    "seconds": 0.0, 
+    "status": "pass"
+  }, 
+  "T12_name_collision": {
+    "findings": {
+      "v1": "ok", 
+      "v2": "ok"
+    }, 
+    "seconds": 0.01, 
+    "status": "pass"
+  }, 
+  "T13_run_twice": {
+    "findings": {
+      "v1": "ok", 
+      "v2": "ok"
+    }, 
+    "seconds": 0.01, 
+    "status": "pass"
+  }, 
+  "T14_500_controls": {
+    "findings": {
+      "v1": "ok", 
+      "v2": "ok"
+    }, 
+    "seconds": 0.73, 
+    "status": "pass"
+  }
+}
