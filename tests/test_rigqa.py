@@ -92,6 +92,66 @@ class RigQATest(unittest.TestCase):
         self.assertEqual(self.found(report), [('MISSING_REFERENCE', 'heroRN')])
         self.assertTrue(report['source_unchanged'])
 
+    def test_animated_channels_are_not_reported(self):
+        def animated():
+            scenes.not_zeroed()
+            cmds.setKeyframe('x_spine001_CTRL', attribute='translateX')
+        self.assertEqual(self.found(run.check_file(self.build(animated))), [])
+
+        def partly_animated():
+            animated()
+            cmds.setAttr('x_spine001_CTRL.translateY', 3)
+        self.assertEqual(
+            self.found(run.check_file(self.build(partly_animated))),
+            [('CTRL_NOT_ZEROED', 'x_spine001_CTRL')])
+
+    def test_two_characters_in_a_shot(self):
+        clean = self.build(scenes.clean, 'clean.ma')
+        stray = self.build(scenes.stray_joint, 'stray.ma')
+
+        def shot(*rigs):
+            cmds.file(new=True, force=True)
+            for i, rig in enumerate(rigs):
+                cmds.file(rig, reference=True, namespace='char%d' % i)
+            scenes.save(self.path('shot.ma'))
+            return self.found(run.check_file(self.path('shot.ma')))
+        self.assertEqual(shot(clean, clean), [])
+        self.assertEqual(shot(clean, stray),
+                         [('JOINT_OUTSIDE_ROOT', 'l_lost001_JNT')])
+
+    def test_production_case(self):
+        from demo import production
+        production.FOLDER = self.path('production')
+        production.write_all()
+
+        def found(name):
+            return self.found(run.check_file(
+                '%s/%s.ma' % (production.FOLDER, name)))
+        self.assertEqual(found('hero_rig_v001'), [
+            ('CONSTRAINT_NO_SOURCE', 'l_hand001_JNT_parentConstraint1'),
+            ('CTRL_NOT_ZEROED', 'x_head001_CTRL'),
+            ('JOINT_OUTSIDE_ROOT', 'joint1'),
+            ('JOINT_SCALE', 'r_arm001_JNT'),
+            ('MISSING_TEXTURE', 'x_cloth001_TEX'),
+            ('NAME_CONVENTION', 'joint1')])
+        self.assertEqual(found('hero_rig_v002'), [])
+        self.assertEqual(found('seq010_sh020_anim_v001'),
+                         [('MISSING_REFERENCE', 'crateRN')])
+        self.assertEqual(found('seq010_sh020_anim_v002'), [])
+        production.weapon()
+        self.assertFalse(production.group_weapon('v1'))
+        production.weapon()
+        self.assertTrue(production.group_weapon('v2'))
+
+    def test_panel_lists_errors_first(self):
+        from rigqa import panel
+        scenes.bad_names()
+        status, rows, nodes = panel.collect()
+        self.assertEqual(status, 'FAIL')
+        self.assertEqual([r.split()[0] for r in rows],
+                         ['ERROR', 'ERROR', 'WARNING'])
+        self.assertTrue(all(cmds.objExists(n) for n in nodes))
+
     def test_script_nodes_do_not_run(self):
         marker = self.path('executed.txt')
 

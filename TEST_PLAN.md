@@ -17,6 +17,9 @@
 | R09 | Empty / truncated / partly loaded / corrupt / nonexistent file | Warning / error / error / load error / load error |
 | R10 | Namespaces; accents and spaces in the path | Same result as R01 |
 | R11 | 2,000 extra joints | Finishes; time is recorded |
+| R12 | Animated control; animated control with another channel left posed | No findings; warning |
+| R13 | Shot with two characters; one with a stray joint | No findings; error |
+| R14 | Production-like rig and shot, faulty and corrected | Exact expected findings; none when corrected |
 | S01 | Scene with an embedded script | Script does not run |
 
 **Severity:** *error* breaks the rig or loses data; *warning* breaks a convention or hinders animation; *load error* means the scene could not be checked.

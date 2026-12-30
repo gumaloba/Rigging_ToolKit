@@ -4,7 +4,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.01, 
+    "seconds": 0.0, 
     "status": "pass"
   }, 
   "T02_rotated": {
@@ -36,7 +36,7 @@
       "v1": "ok", 
       "v2": "raised ValueError"
     }, 
-    "seconds": 0.01, 
+    "seconds": 0.0, 
     "status": "regression"
   }, 
   "T06_namespace": {
@@ -108,7 +108,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.8, 
+    "seconds": 0.79, 
     "status": "pass"
   }
 }

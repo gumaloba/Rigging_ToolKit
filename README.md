@@ -2,10 +2,13 @@
 
 A QA portfolio for Maya pipeline tools: read-only rig validation, version-to-version regression, and AI drafts that a person must approve.
 
-**37 automated tests pass on Maya 2016 and 2020, with identical results on both.** They found two real bugs in this project's own code:
+**41 automated tests pass on Maya 2016 and 2020.** This work found three real bugs in the project's own code:
 
 - [BUG-001](bugs/BUG-001.md): Maya opened a corrupt file without raising an error, so the validator accepted it.
 - [BUG-003](bugs/BUG-003.md): the rigging tool moved some controls. All 14 hand-planned cases had passed; an AI-proposed edge case exposed it.
+- [BUG-004](bugs/BUG-004.md): animated shots produced false findings. A production-like scene revealed them.
+
+![Rig QA panel in Maya listing four errors and two warnings](docs/panel.png)
 
 | Module | What it does |
 |---|---|
@@ -37,6 +40,25 @@ powershell -ExecutionPolicy Bypass -File run_tests.ps1
 & "C:\Program Files\Autodesk\Maya2020\bin\mayapy.exe" -m toolreg.run --baseline v1 --candidate v2
 ```
 
+## Inside Maya
+
+In the Script Editor, in a Python tab, with your own path to the repository:
+
+```python
+import sys; sys.path.insert(0, 'C:/dev/maya-pipeline-qa-lab')
+from rigqa import panel; panel.show()
+```
+
+Press **Check this scene**. Errors come first, and selecting a row selects the node. The panel only reads the scene.
+
+To try it on a production-like case, create the scenes with the command below, then open `hero_rig_v001.ma` from `.tmp\production`. The case includes a skinned biped with IK legs, a corrected version of the rig, and a shot with two referenced characters and a walk cycle.
+
+```powershell
+& "C:\Program Files\Autodesk\Maya2020\bin\mayapy.exe" -m demo.production
+```
+
+![Synthetic shot with two walking characters and a crate](docs/shot.png)
+
 ## Rig QA
 
 Checks controls (zeroed, offset group), joints (scale, single root), names (duplicates, convention), constraints without a driver, missing references and textures, and empty, corrupt or truncated files. The source file's SHA-256 is compared before and after each check.
@@ -67,11 +89,11 @@ The saved drafts were written by Claude Opus 5.6 in a Claude Code session, so th
 
 - [Test plan](TEST_PLAN.md) and [results](reports)
 - [Release notes](CHANGELOG.md)
-- Bug reports: [BUG-001](bugs/BUG-001.md) and [BUG-003](bugs/BUG-003.md) (real), [BUG-002](bugs/BUG-002.md) (planted), [AI-T02](bugs/AI-T02_rotated.md) and [AI-R07](bugs/AI-R07_orphan_constraint.md) (AI drafts, approved)
+- Bug reports: [BUG-001](bugs/BUG-001.md), [BUG-003](bugs/BUG-003.md) and [BUG-004](bugs/BUG-004.md) (real), [BUG-002](bugs/BUG-002.md) (planted), [AI-T02](bugs/AI-T02_rotated.md) and [AI-R07](bugs/AI-R07_orphan_constraint.md) (AI drafts, approved)
 
 ## Tested on
 
-Windows, without the Maya UI: Maya 2016 SP6 (Python 2.7.6) and Maya 2020.4 (Python 2.7.11).
+Windows: Maya 2016 SP6 (Python 2.7.6) and Maya 2020.4 (Python 2.7.11). The automated tests run without the Maya UI. The panel was opened in Maya 2020 only.
 
 ## Limits
 
@@ -79,6 +101,7 @@ Windows, without the Maya UI: Maya 2016 SP6 (Python 2.7.6) and Maya 2020.4 (Pyth
 - No Linux, macOS, Houdini or render farm coverage.
 - The AI rules catch invented names and versions, not every wrong statement.
 - Script nodes are disabled when a scene is opened, but Maya still parses the file. This is not a sandbox for untrusted files.
+- Maya relinks a missing texture by itself when a file with the same name is next to the scene, so it is not reported.
 - Connections to missing nodes are not detected, because Maya does not report them.
 - Naming rules follow one convention: `l_armUpper001_JNT`.
 

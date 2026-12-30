@@ -1,5 +1,10 @@
 # Release notes
 
+## Rig QA 1.1 (2026-12-30)
+
+- **New:** panel for the open scene (`rigqa/panel.py`).
+- **Fixed:** animated controls and shots with several characters no longer produce false findings ([BUG-004](bugs/BUG-004.md)).
+
 ## Rig QA 1.0 (2026-12-30)
 
 - Nine read-only checks for controls, joints, names, constraints and missing files.

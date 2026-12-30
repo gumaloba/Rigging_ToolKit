@@ -60,12 +60,24 @@ def check_empty():
     return [finding('EMPTY_SCENE', WARNING, '', 'Scene has no rig nodes.')]
 
 
+def namespace(path):
+    return path.split('|')[-1].rpartition(':')[0]
+
+
+def _is_driven(node, attr, axis):
+    """True if the channel is animated or connected, so its value is intended."""
+    return any(cmds.listConnections('%s.%s%s' % (node, attr, a), source=True,
+                                    destination=False) for a in ('', axis))
+
+
 def check_control_zeroed():
     out = []
     for ctrl in controls():
         bad = []
         for attr, default in (('translate', 0), ('rotate', 0), ('scale', 1)):
-            if differs(cmds.getAttr(ctrl + '.' + attr)[0], default):
+            values = cmds.getAttr(ctrl + '.' + attr)[0]
+            if any(differs([v], default) and not _is_driven(ctrl, attr, axis)
+                   for v, axis in zip(values, 'XYZ')):
                 bad.append(attr)
         if bad:
             out.append(finding('CTRL_NOT_ZEROED', WARNING, ctrl,
@@ -117,7 +129,7 @@ def check_naming():
 
 
 def check_joint_hierarchy():
-    """The skeleton with most joints is the main one; the rest are strays."""
+    """In each namespace, the skeleton with most joints is the main one."""
     all_joints = set(joints())
     trees = {}
     for joint in all_joints:
@@ -125,12 +137,12 @@ def check_joint_hierarchy():
         ancestors = ['|'.join(parts[:i]) for i in range(2, len(parts) + 1)]
         root = next(a for a in ancestors if a in all_joints)
         trees[root] = trees.get(root, 0) + 1
-    if len(trees) < 2:
-        return []
-    main = sorted(trees, key=lambda r: (-trees[r], r))[0]
+    main = {}
+    for root in sorted(trees, key=lambda r: (-trees[r], r)):
+        main.setdefault(namespace(root), root)
     return [finding('JOINT_OUTSIDE_ROOT', ERROR, root,
-                    'Not under main root %s.' % main)
-            for root in sorted(trees) if root != main]
+                    'Not under main root %s.' % main[namespace(root)])
+            for root in sorted(trees) if root != main[namespace(root)]]
 
 
 def check_constraints():
