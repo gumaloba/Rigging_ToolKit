@@ -1,10 +1,10 @@
 {
   "R01_clean": {
     "findings": [], 
-    "maya": "Autodesk MAYA 2022.3", 
+    "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R01_clean.ma", 
-    "seconds": 0.05, 
+    "seconds": 0.04, 
     "source_unchanged": true, 
     "status": "pass"
   }, 
@@ -17,10 +17,10 @@
         "severity": "warning"
       }
     ], 
-    "maya": "Autodesk MAYA 2022.3", 
+    "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R02_not_zeroed.ma", 
-    "seconds": 0.05, 
+    "seconds": 0.03, 
     "source_unchanged": true, 
     "status": "warnings"
   }, 
@@ -33,10 +33,10 @@
         "severity": "warning"
       }
     ], 
-    "maya": "Autodesk MAYA 2022.3", 
+    "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R03_no_offset.ma", 
-    "seconds": 0.04, 
+    "seconds": 0.03, 
     "source_unchanged": true, 
     "status": "warnings"
   }, 
@@ -55,10 +55,10 @@
         "severity": "error"
       }
     ], 
-    "maya": "Autodesk MAYA 2022.3", 
+    "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R04_joint_scale.ma", 
-    "seconds": 0.06, 
+    "seconds": 0.03, 
     "source_unchanged": true, 
     "status": "fail"
   }, 
@@ -83,10 +83,10 @@
         "severity": "warning"
       }
     ], 
-    "maya": "Autodesk MAYA 2022.3", 
+    "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R05_names.ma", 
-    "seconds": 0.04, 
+    "seconds": 0.03, 
     "source_unchanged": true, 
     "status": "fail"
   }, 
@@ -99,10 +99,10 @@
         "severity": "error"
       }
     ], 
-    "maya": "Autodesk MAYA 2022.3", 
+    "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R06_stray_joint.ma", 
-    "seconds": 0.05, 
+    "seconds": 0.03, 
     "source_unchanged": true, 
     "status": "fail"
   }, 
@@ -115,10 +115,10 @@
         "severity": "error"
       }
     ], 
-    "maya": "Autodesk MAYA 2022.3", 
+    "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R07_orphan_constraint.ma", 
-    "seconds": 0.04, 
+    "seconds": 0.03, 
     "source_unchanged": true, 
     "status": "fail"
   }, 
@@ -131,10 +131,10 @@
         "severity": "error"
       }
     ], 
-    "maya": "Autodesk MAYA 2022.3", 
+    "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R08_missing_texture.ma", 
-    "seconds": 0.06, 
+    "seconds": 0.04, 
     "source_unchanged": true, 
     "status": "fail"
   }, 
@@ -147,28 +147,28 @@
         "severity": "warning"
       }
     ], 
-    "maya": "Autodesk MAYA 2022.3", 
+    "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R09_empty.ma", 
-    "seconds": 0.05, 
+    "seconds": 0.03, 
     "source_unchanged": true, 
     "status": "warnings"
   }, 
   "R10_namespace": {
     "findings": [], 
-    "maya": "Autodesk MAYA 2022.3", 
+    "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R10_namespace.ma", 
-    "seconds": 0.04, 
+    "seconds": 0.03, 
     "source_unchanged": true, 
     "status": "pass"
   }, 
   "R11_heavy_2000_joints": {
     "findings": [], 
-    "maya": "Autodesk MAYA 2022.3", 
+    "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R11_heavy_2000_joints.ma", 
-    "seconds": 0.58, 
+    "seconds": 0.57, 
     "source_unchanged": true, 
     "status": "pass"
   }

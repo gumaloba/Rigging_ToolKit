@@ -1,6 +1,6 @@
 # Rig QA test plan
 
-**Scope:** `rigqa` on Maya 2016 and 2022, Windows, without the UI.
+**Scope:** `rigqa` on Maya 2016 and 2020, Windows, without the UI.
 
 | ID | Scene | Expected |
 |---|---|---|

@@ -1,23 +1,25 @@
-# Runs the suite on Maya 2016 and 2022 with isolated preferences.
+# Runs both suites on Maya 2016 and 2020 with isolated preferences.
 $ErrorActionPreference = 'Continue'
 Set-Location $PSScriptRoot
-$root = 'C:\Program Files\Autodesk'
-$targets = [ordered]@{
-    '2016' = "$root\Maya2016\bin\mayapy.exe"
-    '2022' = "$root\Maya2022\bin\mayapy2.exe"   # Python 2.7 mode, see README
-}
 $env:PYTHONPATH = $PSScriptRoot
 $env:PYTHONDONTWRITEBYTECODE = '1'
 $env:MAYA_DISABLE_CIP = '1'
+$versions = '2016', '2020'
+$suites = @(Get-ChildItem tests\test_*.py | ForEach-Object { $_.BaseName -replace '^test_', '' })
 $failed = $false
-foreach ($v in $targets.Keys) {
+foreach ($v in $versions) {
+    $mayapy = "C:\Program Files\Autodesk\Maya$v\bin\mayapy.exe"
     $env:MAYA_APP_DIR = Join-Path $env:TEMP "rigqa_prefs_$v"
     New-Item -ItemType Directory -Force $env:MAYA_APP_DIR | Out-Null
-    Write-Host "=== Maya $v"
-    & $targets[$v] tests\test_rigqa.py "reports\results_$v.json"
+    foreach ($suite in $suites) {
+        Write-Host "=== Maya $v - $suite"
+        & $mayapy "tests\test_$suite.py" "reports\${suite}_$v.json"
+        if ($LASTEXITCODE -ne 0) { $failed = $true }
+    }
+}
+foreach ($suite in $suites) {
+    & $mayapy tests\compare.py "reports\${suite}_2016.json" "reports\${suite}_2020.json"
     if ($LASTEXITCODE -ne 0) { $failed = $true }
 }
-& $targets['2016'] tests\compare.py reports\results_2016.json reports\results_2022.json
-if ($LASTEXITCODE -ne 0) { $failed = $true }
 if ($failed) { Write-Host 'FAILED'; exit 1 }
 Write-Host 'ALL PASSED'

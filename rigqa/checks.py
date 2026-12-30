@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Read-only rig checks. Every check returns a list of findings.
 
-Compatible with Python 2.7 (Maya 2016) and Python 3.7+ (Maya 2022+).
+Compatible with Python 2.7 (Maya 2016) and Python 3.7+ (newer Maya versions).
 """
 from __future__ import absolute_import, division, print_function
 

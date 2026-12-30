@@ -33,11 +33,11 @@ See [TEST_PLAN.md](TEST_PLAN.md) for cases, [reports](reports) for real results,
 | Maya | Interpreter |
 |---|---|
 | 2016 SP6 | `mayapy`, Python 2.7.6 |
-| 2022.3 | `mayapy2`, Python 2.7.11 |
+| 2020.4 | `mayapy`, Python 2.7.11 |
 
 ## Limits
 
-- Python 3 inside Maya is **not tested yet**: on the test machine, Maya 2022 standalone fails to initialise in Python 3 mode.
+- Python 3 (Maya 2022 and later) is **not tested**. The code avoids Python 2-only syntax, but no result is claimed.
 - Windows only. No Linux, macOS, Houdini or render farm coverage.
 - Script nodes are disabled when a scene is opened, but `.ma` files are still parsed by Maya. This is not a sandbox for untrusted files.
 - Maya reports nothing when a saved connection points to a missing node, so Rig QA cannot flag it.
