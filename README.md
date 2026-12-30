@@ -82,4 +82,4 @@ Windows, without the Maya UI: Maya 2016 SP6 (Python 2.7.6) and Maya 2020.4 (Pyth
 - Connections to missing nodes are not detected, because Maya does not report them.
 - Naming rules follow one convention: `l_armUpper001_JNT`.
 
-All scenes are synthetic; no production data is used. Built with Claude Code.
+All scenes are synthetic; no production data is used.
