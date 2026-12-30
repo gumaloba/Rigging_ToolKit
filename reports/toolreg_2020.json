@@ -68,7 +68,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.01, 
+    "seconds": 0.0, 
     "status": "pass"
   }, 
   "T10_batch_is_atomic": {
@@ -108,7 +108,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 1.36, 
+    "seconds": 0.8, 
     "status": "pass"
   }
 }

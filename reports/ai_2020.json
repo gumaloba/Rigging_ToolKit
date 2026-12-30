@@ -7,15 +7,15 @@
   }, 
   "E02_moved_pivot": {
     "findings": {
-      "v1": "l_arm001_CTRL moved in world space"
+      "v1": "ok"
     }, 
-    "status": "fail"
+    "status": "pass"
   }, 
   "E03_rotate_axis": {
     "findings": {
-      "v1": "l_arm001_CTRL moved in world space"
+      "v1": "ok"
     }, 
-    "status": "fail"
+    "status": "pass"
   }, 
   "E04_negative_scale": {
     "findings": {

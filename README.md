@@ -6,7 +6,7 @@ A small QA portfolio for Maya pipeline tools: read-only rig validation, automate
 |---|---|
 | **Rig QA**: finds rig errors without modifying the scene | Done |
 | **Tool Regression**: compares two versions of a rigging tool | Done |
-| **AI assist**: drafts bug reports and edge cases for human review | Done, drafts awaiting review |
+| **AI assist**: drafts bug reports and edge cases for human review | Done |
 
 ## Run
 
@@ -59,13 +59,13 @@ Fixed rules decide what passes or fails. AI only writes drafts, and a person app
 & "C:\Program Files\Autodesk\Maya2020\bin\mayapy.exe" -m ai_assist.review list
 ```
 
-**Result so far:** two of the six proposed cases (`E02_moved_pivot` and `E03_rotate_axis`) fail on v1, which had passed all 14 existing cases. These are real defects, not planted ones.
+**Result:** two of the six proposed cases failed on v1.0, which had passed all 14 existing cases. It was a real defect, not a planted one: see [BUG-003](bugs/BUG-003.md). v1.1 fixes it, and the six approved cases are now part of the test suite.
 
 The demo needs no API key. The saved drafts were written by Claude Opus 5.6 in a Claude Code session. `ai_assist/live.py` requests new ones through the Claude API; **it has not been run yet**.
 
 ## Documents
 
-See [TEST_PLAN.md](TEST_PLAN.md) for cases, [reports](reports) for real results, and [BUG-001](bugs/BUG-001.md) for a real bug this suite caught in its own tool. [BUG-002](bugs/BUG-002.md) documents a planted one.
+See [TEST_PLAN.md](TEST_PLAN.md) for cases, [reports](reports) for real results, and [BUG-001](bugs/BUG-001.md) for a real bug this suite caught in its own tool. [BUG-002](bugs/BUG-002.md) documents a planted one, and [AI-T02](bugs/AI-T02_rotated.md) and [AI-R07](bugs/AI-R07_orphan_constraint.md) are approved AI drafts.
 
 ## Tested on
 

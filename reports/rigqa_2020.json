@@ -134,7 +134,7 @@
     "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R08_missing_texture.ma", 
-    "seconds": 0.04, 
+    "seconds": 0.03, 
     "source_unchanged": true, 
     "status": "fail"
   }, 
@@ -168,7 +168,7 @@
     "maya": "Autodesk Maya 2020.4", 
     "python": "2.7.11", 
     "scene": "R11_heavy_2000_joints.ma", 
-    "seconds": 0.57, 
+    "seconds": 0.56, 
     "source_unchanged": true, 
     "status": "pass"
   }

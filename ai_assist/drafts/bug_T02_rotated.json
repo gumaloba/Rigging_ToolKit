@@ -1,20 +1,26 @@
 {
   "output": {
-    "actual": "The control moves in world space. The result is the same in Maya 2016 and Maya 2020. v1 passes the same case.",
-    "expected": "The control keeps its world matrix and its channels are zeroed, as in v1.",
-    "impact": "Any control placed with a rotation loses its orientation when it is grouped. The tool reports no error, so the change can go unnoticed.",
-    "possible_cause": "The group may not receive the rotation of the control before the control channels are zeroed. This needs to be confirmed in the code.",
-    "priority": "high",
-    "severity": "high",
+    "actual": "The control moves in world space. The result is the same in Maya 2016 and Maya 2020. v1 passes the same case.", 
+    "expected": "The control keeps its world matrix and its channels are zeroed, as in v1.", 
+    "impact": "Any control placed with a rotation loses its orientation when it is grouped. The tool reports no error, so the change can go unnoticed.", 
+    "possible_cause": "The group may not receive the rotation of the control before the control channels are zeroed. This needs to be confirmed in the code.", 
+    "priority": "high", 
+    "severity": "high", 
     "steps": [
-      "Open a new scene.",
-      "Create a control with translate (1, 2, 3) and rotate (30, 45, 60).",
-      "Note its world matrix.",
-      "Run create() from Create Group v2 on the control.",
+      "Open a new scene.", 
+      "Create a control with translate (1, 2, 3) and rotate (30, 45, 60).", 
+      "Note its world matrix.", 
+      "Run create() from Create Group v2 on the control.", 
       "Compare the world matrix with the first one."
-    ],
+    ], 
     "title": "Create Group v2 moves rotated controls in world space"
-  },
-  "request_sha256": "3c4099f81c104ca56fe40a907312df6939e8086150b96ca2014d48951232b8c5",
+  }, 
+  "request_sha256": "3c4099f81c104ca56fe40a907312df6939e8086150b96ca2014d48951232b8c5", 
+  "review": {
+    "bug": {
+      "by": "Guzman", 
+      "status": "approved"
+    }
+  }, 
   "written_by": "Claude Opus 5.6 in a Claude Code session, not through the API"
 }

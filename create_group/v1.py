@@ -9,9 +9,13 @@ from __future__ import absolute_import, division, print_function
 import maya.api.OpenMaya as om
 import maya.cmds as cmds
 
-VERSION = '1.0'
+VERSION = '1.1'
 CHANNELS = [a + x for a in ('translate', 'rotate', 'scale') for x in 'XYZ'] + \
     ['shearXY', 'shearXZ', 'shearYZ']
+# Part of the local matrix but not shown as channels. The group already carries
+# their effect, so leaving them on the control would apply it twice.
+HIDDEN = [a + x for a in ('rotateAxis', 'rotatePivotTranslate',
+                          'scalePivotTranslate') for x in 'XYZ']
 
 
 def group_name(path, suffix='OFF'):
@@ -38,7 +42,7 @@ def validate(node, suffix='OFF'):
         raise ValueError('%s: not a transform' % node)
     if has_group(path, suffix):
         return path
-    for channel in CHANNELS:
+    for channel in CHANNELS + HIDDEN:
         if not cmds.getAttr(path + '.' + channel, settable=True):
             raise ValueError('%s: %s is locked or connected' % (node, channel))
     sibling = '%s|%s' % (parent_of(path) or '', group_name(path, suffix))
@@ -79,3 +83,5 @@ def _insert(path):
     child = group + '|' + child.split('|')[-1]
     for channel in CHANNELS:
         cmds.setAttr(child + '.' + channel, 1 if 'scale' in channel else 0)
+    for channel in HIDDEN:
+        cmds.setAttr(child + '.' + channel, 0)
