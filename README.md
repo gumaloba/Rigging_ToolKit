@@ -2,7 +2,7 @@
 
 A QA portfolio for Maya pipeline tools: rig validation, rig cleaning, pose mirroring, version-to-version regression, and AI drafts that a person must approve.
 
-**57 automated tests pass on Maya 2016 and 2020.** This work found four real problems:
+**59 automated tests pass on Maya 2016 and 2020.** This work found four real problems:
 
 - [BUG-001](bugs/BUG-001.md): Maya opened a corrupt file without raising an error, so the validator accepted it.
 - [BUG-003](bugs/BUG-003.md): the rigging tool moved some controls. All 14 hand-planned cases had passed; an AI-proposed edge case exposed it.
@@ -11,7 +11,7 @@ A QA portfolio for Maya pipeline tools: rig validation, rig cleaning, pose mirro
 
 ![Rig with labels in the 3D view that point at six problems](docs/marks.png)
 
-![Panel with the same problems in a list](docs/panel.png)
+![Rig Lab window: a map of the rig, the list of problems and what each one causes](docs/panel.png)
 
 | Module | What it does |
 |---|---|
@@ -54,11 +54,11 @@ import sys; sys.path.insert(0, 'C:/dev/maya-pipeline-qa-lab')
 from rigqa import panel; panel.show()
 ```
 
-The window has one tab per tool:
+This opens **Rig Lab**, one window for the three tools. It docks like any Maya panel, and *Add to shelf* leaves a button for next time. On the left there is always a front view of the open rig.
 
-- **Rig QA:** press *Check this scene*. Errors come first, clicking a name selects the node, and labels in the 3D view point at each problem. The labels are never saved.
-- **Rig Cleaner:** press *Find leftovers*, choose what to remove, then *Save a clean copy*.
-- **Mirror Pose:** pose one side, then press *Left to right*. One undo restores the pose.
+- **Check:** press *Check scene*. Problems are grouped, errors first. Click one, in the list or on the map, to select the node and read what it causes and who fixes it. Double-click to frame it. The labels in the 3D view are never saved.
+- **Clean:** press *Find leftovers*, choose what to remove, then *Save clean copy*.
+- **Pose:** pose one side, then press *Left to right*. Pick controls on the map to act only on them. One undo restores the pose.
 
 To try it on a production-like case, create the scenes with the command below, then open `hero_rig_v001.ma` from `.tmp\production`. The case includes a skinned biped with IK legs, a corrected version of the rig, and a shot with two referenced characters and a walk cycle.
 
@@ -72,11 +72,11 @@ To try it on a production-like case, create the scenes with the command below, t
 
 Checks controls (zeroed, offset group), joints (scale, single root), names (duplicates, convention), constraints without a driver, missing references and textures, skins without a mesh, files saved in a newer Maya, and empty, corrupt or truncated files. The source file's SHA-256 is compared before and after each check.
 
-Studio rules live in [profiles](rigqa/profiles): `lab` is strict, `flexible` accepts other naming styles. Choose one in the panel or with `--profile flexible`.
+Studio rules live in [profiles](rigqa/profiles): `lab` is strict, `flexible` accepts other naming styles. Choose one in the window or with `--profile flexible`.
 
 ## Rig Cleaner
 
-![Leftovers before and after cleaning](docs/cleaner.png)
+![Clean tab after saving a clean copy: 97 leftovers removed and the rig works the same](docs/cleaner.png)
 
 It finds unknown nodes, missing plug-ins, unused materials and textures, empty namespaces and embedded scripts. Scripts are only removed if you choose them, because the rig may need them.
 
@@ -85,6 +85,8 @@ The original is never written. The copy is reopened and compared with it at rest
 ## Mirror Pose
 
 ![Pose on the left side only, and the same pose mirrored](docs/mirror.png)
+
+![Pose tab: the same pose on the map, with left, center and right in different colours](docs/pose.png)
 
 Controls are paired by name (`l_` and `r_`). The tool reads the axes of each control, so it works when both sides are oriented differently. It reports controls without a partner or that cannot be moved.
 
@@ -120,7 +122,7 @@ The saved drafts were written by Claude Opus 5.6 in a Claude Code session, so th
 
 ## Tested on
 
-Windows: Maya 2016 SP6 (Python 2.7.6) and Maya 2020.4 (Python 2.7.11). The automated tests run without the Maya UI. The panel was opened in Maya 2020 only.
+Windows: Maya 2016 SP6 (Python 2.7.6) and Maya 2020.4 (Python 2.7.11). The automated tests run without the Maya UI. The window was also checked in both versions by a script that presses its buttons; docking and the shelf button were checked in Maya 2020 only.
 
 ## Limits
 

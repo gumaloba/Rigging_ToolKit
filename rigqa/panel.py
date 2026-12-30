@@ -1,41 +1,57 @@
 # -*- coding: utf-8 -*-
-"""One window for the three tools: check, clean and mirror.
+"""Rig Lab: one dockable window to check, clean and pose a rig.
 
     from rigqa import panel; panel.show()
 
-Checking only reads the scene. Cleaning writes a copy. Mirroring changes the
-pose and can be undone.
+Checking only reads the scene. Cleaning writes a copy. Posing can be undone.
 """
 from __future__ import absolute_import, division, print_function
 
 import os
 
+import maya.api.OpenMaya as om2
 import maya.cmds as cmds
+import maya.utils
+from maya.app.general.mayaMixin import MayaQWidgetDockableMixin
 
 from mirror_pose import tool as pose
 from rig_cleaner import cleaner
-from rigqa import checks, markers
+from rigqa import checks, markers, qt
+from rigqa.advice import ADVICE
+from rigqa.qt import QtCore, QtGui, QtWidgets
+from rigqa.rigmap import RigMap
 
-WINDOW = 'rigQaPanel'
-RED, AMBER, GREEN = (.68, .24, .22), (.72, .55, .16), (.24, .52, .32)
-BLUE, GREY = (.22, .42, .62), (.32, .32, .32)
-COLORS = {'PASS': GREEN, 'WARNINGS': AMBER, 'FAIL': RED}
-MAX_ROWS = 150
-BAR = 220
-_state = {'found': [], 'before': {}}
+NAME = 'rigLab'
+TITLE = 'Rig Lab'
+NARROW = 640
+COLORS = {'PASS': qt.GOOD, 'WARNINGS': qt.WARNING, 'FAIL': qt.ERROR}
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+AREAS = (('Controls', 'at rest, with an offset group, left and right names'),
+         ('Joints', 'scale 1, inside the main skeleton'),
+         ('Names', 'studio rules, no duplicates'),
+         ('Constraints and skins', 'connected and working'),
+         ('Files', 'textures, references and Maya version'))
+_window = None
 
 
 def collect():
     """Return (status, rows, nodes) for the open scene, errors first."""
-    found = sorted(checks.run_all(), key=lambda f: f['severity'] != 'error')
-    _state['found'] = found
-    severities = set(f['severity'] for f in found)
-    status = ('FAIL' if checks.ERROR in severities else
-              'WARNINGS' if severities else 'PASS')
+    status, found = _collect()
     rows = ['%s   %s   %s   %s' % (f['severity'].upper(), f['code'],
                                    f['node'].split('|')[-1], f['message'])
             for f in found]
     return status, rows, [f['node'] for f in found]
+
+
+def _collect():
+    found = sorted(checks.run_all(), key=lambda f: f['severity'] != 'error')
+    severities = set(f['severity'] for f in found)
+    return ('FAIL' if checks.ERROR in severities else
+            'WARNINGS' if severities else 'PASS'), found
+
+
+def plural(count, word):
+    return '%d %s%s' % (count, word, '' if count == 1 else 's')
 
 
 def _camera():
@@ -50,222 +66,641 @@ def _camera():
     return None
 
 
-def _status(name, text, color):
-    cmds.text(WINDOW + name, edit=True, label=text, backgroundColor=color)
+class Page(QtWidgets.QWidget):
+    """A tool: its main button on top and the result under it."""
+
+    def __init__(self, lab):
+        super(Page, self).__init__()
+        self.lab = lab
+        self.box = QtWidgets.QVBoxLayout(self)
+        self.box.setContentsMargins(16, 16, 16, 14)
+        self.box.setSpacing(10)
+        self.result = qt.label('', 'result')
+        self.detail = qt.label('', 'quiet', wrap=True)
+
+    def say(self, text, detail='', tint=qt.TEXT):
+        self.result.setText(text)
+        self.result.setStyleSheet('color: %s' % tint)
+        self.detail.setText(detail)
+        self.detail.setVisible(bool(detail))
+
+    def scene_changed(self):
+        pass
+
+    def selection_changed(self):
+        pass
 
 
-def _empty(layout):
-    for child in cmds.layout(layout, query=True, childArray=True) or []:
-        cmds.deleteUI(layout + '|' + child)
+class CheckPage(Page):
 
+    def __init__(self, lab):
+        super(CheckPage, self).__init__(lab)
+        self.found = []
+        self.rules = QtWidgets.QComboBox()
+        self.rules.addItems(checks.profiles())
+        self.rules.setCurrentIndex(
+            checks.profiles().index(checks.profile['name']))
+        self.rules.setToolTip('lab: strict names and one skeleton.\n'
+                              'flexible: other naming styles and modular '
+                              'skeletons.')
+        self.labels = QtWidgets.QCheckBox('Labels in the 3D view')
+        self.labels.setChecked(True)
+        self.labels.setToolTip('They are never saved with the scene.')
+        self.labels.toggled.connect(lambda *_: self.mark())
+        self.box.addLayout(qt.row(
+            qt.button('Check scene', self.check, 'main'), None,
+            qt.label('Rules', 'quiet'), self.rules))
+        self.box.addWidget(self.result)
+        self.box.addWidget(self.detail)
+        self.list = QtWidgets.QTreeWidget()
+        self.list.setHeaderHidden(True)
+        self.list.setColumnCount(2)
+        self.list.setIndentation(16)
+        self.list.itemSelectionChanged.connect(self.choose)
+        self.list.itemDoubleClicked.connect(lambda *_: self.frame())
+        self.box.addWidget(self.list, 1)
+        self.note = QtWidgets.QFrame()
+        self.note.setObjectName('note')
+        note = QtWidgets.QVBoxLayout(self.note)
+        note.setContentsMargins(12, 10, 12, 10)
+        self.advice = qt.label('', wrap=True)
+        note.addWidget(self.advice)
+        self.box.addWidget(self.note)
+        self.copy = qt.button('Copy report', self.copy_report,
+                              tip='Copy the list as text for a bug report.')
+        self.box.addLayout(qt.row(self.labels, None, self.copy))
+        self.scene_changed()
 
-# Check ---------------------------------------------------------------------
+    def scene_changed(self):
+        self.found = []
+        self.list.clear()
+        self.lab.map.spots = []
+        self.note.hide()
+        self.copy.setEnabled(False)
+        self.say('Ready to check', 'Nothing in the scene will change.')
+        self._areas('#7a7a7a')
 
-def _select(node):
-    if node and cmds.objExists(node):
-        cmds.select(node, noExpand=True)
+    def _areas(self, tint):
+        """With no problems to list, show what the check covers."""
+        self.list.clear()
+        for name, text in AREAS:
+            row = QtWidgets.QTreeWidgetItem(self.list, [name, text])
+            row.setIcon(0, qt.dot(tint))
+            row.setForeground(1, QtGui.QBrush(qt.color(qt.QUIET)))
+            row.setFlags(QtCore.Qt.ItemIsEnabled)
+        self.list.setColumnWidth(0, 190)
 
-
-def _check(*_):
-    markers.clear()
-    checks.use_profile(cmds.optionMenu(WINDOW + 'Profile', query=True,
-                                       value=True))
-    status, rows, _nodes = collect()
-    found = _state['found']
-    errors = sum(f['severity'] == 'error' for f in found)
-    _status('CheckStatus', '%s     %d errors     %d warnings' % (
-        status, errors, len(found) - errors), COLORS[status])
-    box = cmds.columnLayout(WINDOW + 'Rows', query=True, fullPathName=True)
-    _empty(box)
-    for item in found[:MAX_ROWS]:
-        row = cmds.rowLayout(parent=box, numberOfColumns=3, height=24,
-                             columnWidth3=(170, 190, 300), adjustableColumn=3)
-        cmds.text(parent=row, width=170, height=22, backgroundColor=RED
-                  if item['severity'] == 'error' else AMBER,
-                  label=markers.TITLES.get(item['code'], item['code']))
-        cmds.button(parent=row, width=190, height=22,
-                    label=item['node'].split('|')[-1] or '-',
-                    command=lambda _, node=item['node']: _select(node))
-        cmds.text(parent=row, align='left', label='  ' + item['message'])
-    if len(found) > MAX_ROWS:
-        cmds.text(parent=box, height=24, label='... and %d more'
-                  % (len(found) - MAX_ROWS))
-    _mark()
-
-
-def _mark(*_):
-    if not cmds.checkBox(WINDOW + 'Mark', query=True, value=True):
+    def check(self):
         markers.clear()
-        return
-    markers.show(_state['found'], _camera())
+        checks.use_profile(self.rules.currentText())
+        with self.lab.busy():
+            status, self.found = _collect()
+        errors = sum(f['severity'] == 'error' for f in self.found)
+        warnings = len(self.found) - errors
+        parts = [plural(n, w) for n, w in ((errors, 'error'),
+                                           (warnings, 'warning')) if n]
+        self.say({'PASS': 'Ready to publish',
+                  'WARNINGS': 'Can be published, with warnings',
+                  'FAIL': 'Do not publish yet'}[status],
+                 ' and '.join(parts) or 'No problems found.', COLORS[status])
+        self._fill()
+        if not self.found:
+            self._areas(qt.GOOD)
+        self.lab.map.refresh()
+        self._spots()
+        self.mark()
+
+    def _fill(self):
+        self.list.blockSignals(True)
+        self.list.clear()
+        groups = {}
+        for item in self.found:
+            code = item['code']
+            tint = qt.ERROR if item['severity'] == 'error' else qt.WARNING
+            if code not in groups:
+                groups[code] = QtWidgets.QTreeWidgetItem(self.list)
+                groups[code].setIcon(0, qt.dot(tint))
+                font = groups[code].font(0)
+                font.setBold(True)
+                groups[code].setFont(0, font)
+                groups[code].setData(0, QtCore.Qt.UserRole, code)
+            row = QtWidgets.QTreeWidgetItem(groups[code], [
+                item['node'].split('|')[-1] or 'Scene', item['message']])
+            row.setToolTip(1, item['message'])
+            row.setForeground(1, QtGui.QBrush(qt.color(qt.QUIET)))
+            row.setData(0, QtCore.Qt.UserRole, code)
+            row.setData(0, QtCore.Qt.UserRole + 1, item['node'])
+        for code, group in groups.items():
+            count = group.childCount()
+            group.setText(0, markers.TITLES.get(code, code) + (
+                '  (%d)' % count if count > 1 else ''))
+            group.setExpanded(count <= 6)
+        self.list.setColumnWidth(0, 250)
+        self.list.blockSignals(False)
+        self.note.hide()
+        self.copy.setEnabled(bool(self.found))
+
+    def _spots(self):
+        spots = []
+        for item in self.found:
+            point = markers.position(item['node'])
+            if point:
+                spots.append((point[0], point[1], qt.ERROR
+                              if item['severity'] == 'error' else qt.WARNING,
+                              markers.TITLES.get(item['code'], item['code']),
+                              item['node']))
+        self.lab.map.spots = spots[::-1]  # errors on top
+        self.lab.map.current = None
+        self.lab.map.update()
+
+    def mark(self):
+        if self.labels.isChecked():
+            markers.show(self.found, _camera())
+        else:
+            markers.clear()
+
+    def choose(self):
+        items = self.list.selectedItems()
+        if not items:
+            return
+        what, effect, fix = ADVICE.get(
+            items[0].data(0, QtCore.Qt.UserRole), ('', '', ''))
+        self.advice.setText('<b>%s</b><br>%s<br><span style="color:%s">%s'
+                            '</span>' % (what, effect, qt.QUIET, fix))
+        self.note.setVisible(bool(what))
+        node = items[0].data(0, QtCore.Qt.UserRole + 1)
+        self.lab.map.current = node
+        if node and cmds.objExists(node):
+            cmds.select(node, noExpand=True)
+        self.lab.map.read_selection()
+
+    def pick(self, node):
+        """A spot was clicked on the map."""
+        for index in range(self.list.topLevelItemCount()):
+            group = self.list.topLevelItem(index)
+            for child in range(group.childCount()):
+                row = group.child(child)
+                if row.data(0, QtCore.Qt.UserRole + 1) == node:
+                    group.setExpanded(True)
+                    self.list.setCurrentItem(row)
+                    self.list.scrollToItem(row)
+                    return
+
+    def frame(self):
+        camera = _camera()
+        if camera and cmds.ls(selection=True, dagObjects=True):
+            cmds.viewFit(camera, fitFactor=.5)
+
+    def copy_report(self):
+        name = os.path.basename(cmds.file(query=True, sceneName=True)) or \
+            'Unsaved scene'
+        lines = ['%s: %s' % (name, self.detail.text())] + [
+            '[%s] %s: %s - %s' % (
+                f['severity'], markers.TITLES.get(f['code'], f['code']),
+                f['node'].split('|')[-1] or 'Scene', f['message'])
+            for f in self.found]
+        QtWidgets.QApplication.clipboard().setText('\n'.join(lines))
+        self.copy.setText('Copied')
+        QtCore.QTimer.singleShot(1500, lambda: self.copy.setText('Copy report'))
 
 
-# Clean ---------------------------------------------------------------------
+class Bar(QtWidgets.QWidget):
+    """Leftovers of one kind: red when found, green when gone."""
 
-def _bars(before, after=None):
-    """Red bar: leftovers found. Green bar: leftovers after cleaning."""
-    top = max(list(before.values()) + [1])
-    for key, _label in cleaner.LABELS:
-        count = before[key]
-        cmds.text(WINDOW + 'Bar' + key, edit=True, label=str(count),
-                  width=max(28, int(BAR * count / top)),
-                  backgroundColor=RED if count else GREEN)
-        cmds.text(WINDOW + 'Left' + key, edit=True,
-                  label='' if after is None else str(after[key]),
-                  width=28 if after is None else
-                  max(28, int(BAR * after[key] / top)),
-                  backgroundColor=GREY if after is None else
-                  AMBER if after[key] else GREEN)
+    def __init__(self):
+        super(Bar, self).__init__()
+        self.setMinimumSize(170, 24)
+        self.before = self.after = None
+        self.top = 1
+        self.shown = 0.0
 
+    def set(self, before, after, top):
+        self.before, self.after, self.top = before, after, top or 1
+        self.shown = float(before or 0)
+        self.update()
 
-def _scan(*_):
-    before = dict((k, len(v)) for k, v in cleaner.scan().items())
-    _bars(before)
-    total = sum(before.values())
-    _status('CleanStatus', '%d leftovers found' % total if total
-            else 'Nothing to clean', RED if total else GREEN)
-
-
-def _clean(*_):
-    source = cmds.file(query=True, sceneName=True)
-    if not source or cmds.file(query=True, modified=True):
-        _status('CleanStatus', 'Save the scene first', AMBER)
-        return
-    base, ext = os.path.splitext(source)
-    chosen = [k for k, _label in cleaner.LABELS
-              if cmds.checkBox(WINDOW + 'Use' + k, query=True, value=True)]
-    found = cleaner.scan()
-    if not any(found[key] for key in chosen):
-        _status('CleanStatus', 'Nothing to clean', GREEN)
-        return
-    _status('CleanStatus', 'Cleaning a copy and comparing both rigs...', BLUE)
-    cmds.refresh(force=True)
-    try:
-        result = cleaner.clean_copy(source, base + '_clean' + ext, chosen)
-    except ValueError as error:
-        _status('CleanStatus', str(error), AMBER)
-        return
-    _bars(result['before'], result['after'])
-    if result['changed']:
-        _status('CleanStatus', 'Do not use the copy: %d nodes changed'
-                % len(result['changed']), RED)
-    else:
-        _status('CleanStatus', 'Rig works the same     %d joints     '
-                '%d controls     %d leftovers removed' % (
-                    result['joints'], result['controls'],
-                    sum(result['before'].values()) -
-                    sum(result['after'].values())),
-                GREEN)
+    def paintEvent(self, _event):
+        painter = QtGui.QPainter(self)
+        painter.setRenderHint(QtGui.QPainter.Antialiasing)
+        painter.setPen(QtCore.Qt.NoPen)
+        full = self.width() - 90.0
+        painter.setBrush(qt.color(qt.FIELD))
+        painter.drawRoundedRect(QtCore.QRectF(0, 7, full, 10), 3, 3)
+        if self.before is None:
+            return
+        done = self.after is not None
+        length = full * self.shown / self.top
+        if self.shown > 0:
+            painter.setBrush(qt.color(qt.WARNING if done and self.after
+                                      else qt.ERROR))
+            painter.drawRoundedRect(QtCore.QRectF(0, 7, max(length, 5), 10),
+                                    3, 3)
+        elif done and self.before:
+            painter.setBrush(qt.color(qt.GOOD))
+            painter.drawRoundedRect(QtCore.QRectF(0, 7, full, 10), 3, 3)
+        painter.setPen(qt.color(qt.TEXT if self.before else qt.QUIET))
+        text = 'None' if not self.before else str(self.before) if not done \
+            else 'Removed %d' % (self.before - self.after) \
+            if self.before != self.after else 'Kept %d' % self.after
+        painter.drawText(QtCore.QRectF(full + 10, 0, 80, 24),
+                         int(QtCore.Qt.AlignVCenter), text)
 
 
-# Mirror --------------------------------------------------------------------
+class CleanPage(Page):
 
-def _pose(action, text):
-    try:
-        result = action()
-    except pose.NeedsRestPose as error:
-        _status('PoseStatus', str(error), AMBER)
-        return
-    alone = result['no_partner']
-    label = '%s     %d controls' % (text, len(result['done']))
-    if result['adapted']:
-        label += '     %d adapted' % len(result['adapted'])
-    if alone:
-        label += '     No partner: ' + ', '.join(
-            checks.leaf(c) for c in alone[:3])
-    if result['blocked']:
-        label += '     Blocked: ' + ', '.join(
-            checks.leaf(c) for c in result['blocked'][:3])
-    _status('PoseStatus', label, AMBER if alone or result['blocked'] else
-            GREEN)
+    TIPS = {'unknown': 'Nodes of plug-ins that are not installed here.',
+            'plugins': 'Plug-ins that the file asks for and Maya cannot find.',
+            'scripts': 'The rig may need them: ask rigging before removing.',
+            'shading': 'Nothing in the scene uses them.',
+            'namespaces': 'Empty folders of names from other files.'}
+
+    def __init__(self, lab):
+        super(CleanPage, self).__init__(lab)
+        self.clean_button = qt.button('Save clean copy', self.clean, 'main')
+        self.box.addLayout(qt.row(
+            qt.button('Find leftovers', self.scan, 'main'),
+            self.clean_button, None))
+        self.box.addWidget(self.result)
+        self.box.addWidget(self.detail)
+        grid = QtWidgets.QGridLayout()
+        grid.setHorizontalSpacing(16)
+        grid.setVerticalSpacing(10)
+        grid.setColumnStretch(1, 1)
+        self.use, self.bars = {}, {}
+        for index, (key, text) in enumerate(cleaner.LABELS):
+            self.use[key] = QtWidgets.QCheckBox(text)
+            self.use[key].setChecked(key in cleaner.DEFAULT)
+            self.use[key].setToolTip(self.TIPS[key])
+            self.bars[key] = Bar()
+            grid.addWidget(self.use[key], index, 0)
+            grid.addWidget(self.bars[key], index, 1)
+        self.box.addSpacing(6)
+        self.box.addLayout(grid)
+        self.box.addStretch(1)
+        self.box.addWidget(qt.label(
+            'Scripts stay unless you tick them: the rig may need them.',
+            'quiet', wrap=True))
+        self.line = QtCore.QTimeLine(600, self)
+        self.line.valueChanged.connect(self._step)
+        self.scene_changed()
+
+    def scene_changed(self):
+        self.clean_button.setEnabled(False)
+        for bar in self.bars.values():
+            bar.set(None, None, 1)
+        self.say('Find what other projects left behind',
+                 'Your file is never changed: the result is a copy.')
+
+    def _step(self, value):
+        for bar in self.bars.values():
+            if bar.after is not None:
+                bar.shown = bar.before + (bar.after - bar.before) * value
+                bar.update()
+
+    def scan(self):
+        with self.lab.busy():
+            before = dict((k, len(v)) for k, v in cleaner.scan().items())
+        for key, bar in self.bars.items():
+            bar.set(before[key], None, max(before.values()))
+        total = sum(before.values())
+        self.clean_button.setEnabled(bool(total))
+        self.say('%s found' % plural(total, 'leftover') if total
+                 else 'Nothing to clean', 'Choose what to remove, then save a '
+                 'clean copy.' if total else 'No leftovers in this scene.',
+                 qt.WARNING if total else qt.GOOD)
+
+    def clean(self):
+        source = cmds.file(query=True, sceneName=True)
+        if not source or cmds.file(query=True, modified=True):
+            self.say('Save the scene first',
+                     'The copy is made from the saved file.', qt.WARNING)
+            return
+        chosen = [k for k, box in self.use.items() if box.isChecked()]
+        if not any(self.bars[k].before for k in chosen):
+            self.say('Tick something to remove', '', qt.WARNING)
+            return
+        base, ext = os.path.splitext(source)
+        self.say('Cleaning a copy...', 'Both rigs will be posed and compared.')
+        QtWidgets.QApplication.processEvents()
+        try:
+            self.lab.quiet = True
+            with self.lab.busy():
+                result = cleaner.clean_copy(source, base + '_clean' + ext,
+                                            chosen)
+        except ValueError as error:
+            self.say('No copy was made', str(error), qt.WARNING)
+            return
+        finally:
+            self.lab.quiet = False
+        self.lab.pages['check'].scene_changed()
+        self.lab.pages['pose'].scene_changed()
+        self.lab.read_scene()
+        for key, bar in self.bars.items():
+            bar.set(result['before'][key], result['after'][key],
+                    max(result['before'].values()))
+        self.clean_button.setEnabled(False)
+        name = os.path.basename(base) + '_clean' + ext
+        if result['changed']:
+            self.say('Do not use the copy', '%s moved or are missing in %s.'
+                     % (plural(len(result['changed']), 'node'), name),
+                     qt.ERROR)
+        else:
+            self.say('The clean rig works the same',
+                     '%s and %s compared, at rest and posed. Now open: %s' % (
+                         plural(result['joints'], 'joint'),
+                         plural(result['controls'], 'control'), name), qt.GOOD)
+        self.line.stop()
+        self.line.start()
 
 
-def _save_rest(*_):
-    _status('PoseStatus', 'Rest pose saved     %d controls'
-            % pose.save_rest(), GREEN)
+class SideButton(QtWidgets.QPushButton):
+    """A big button that shows the direction with the colours of the sides."""
+
+    def __init__(self, text, start, end, action):
+        super(SideButton, self).__init__(text)
+        self.start, self.end = start, end
+        self.setMinimumHeight(84)
+        self.setCursor(QtCore.Qt.PointingHandCursor)
+        self.clicked.connect(lambda *_: action())
+
+    def paintEvent(self, _event):
+        painter = QtGui.QPainter(self)
+        painter.setRenderHint(QtGui.QPainter.Antialiasing)
+        box = QtCore.QRectF(self.rect()).adjusted(1, 1, -1, -1)
+        painter.setPen(QtGui.QPen(qt.color('#ffffff'), 1) if self.hasFocus()
+                       else QtCore.Qt.NoPen)
+        painter.setBrush(qt.color('#4e4e4e' if self.isDown() else
+                                  '#666666' if self.underMouse() else
+                                  '#5a5a5a'))
+        painter.drawRoundedRect(box, 4, 4)
+        middle, y = self.width() / 2.0, 32.0
+        both = self.text() == 'Swap sides'
+        for x, name in ((middle - 34, self.start), (middle + 34, self.end)):
+            painter.setPen(QtCore.Qt.NoPen)
+            painter.setBrush(qt.color(name))
+            painter.drawEllipse(QtCore.QPointF(x, y), 9, 9)
+        pen = QtGui.QPen(qt.color(qt.TEXT), 2)
+        pen.setCapStyle(QtCore.Qt.RoundCap)
+        painter.setPen(pen)
+        left, right = middle - 17, middle + 17
+        painter.drawLine(QtCore.QPointF(left, y), QtCore.QPointF(right, y))
+        for tip, back in ((right, -6),) + (((left, 6),) if both else ()):
+            for lift in (-5, 5):
+                painter.drawLine(QtCore.QPointF(tip, y),
+                                 QtCore.QPointF(tip + back, y + lift))
+        painter.setPen(qt.color(qt.TEXT))
+        painter.drawText(QtCore.QRectF(0, 50, self.width(), 26),
+                         int(QtCore.Qt.AlignCenter), self.text())
 
 
-# Window --------------------------------------------------------------------
+class PosePage(Page):
 
-def _tab(tabs, title):
-    layout = cmds.columnLayout(parent=tabs, adjustableColumn=True,
-                               rowSpacing=6, columnAttach=('both', 6))
-    cmds.tabLayout(tabs, edit=True, tabLabel=(layout, title))
-    cmds.separator(style='none', height=2)
-    return layout
+    def __init__(self, lab):
+        super(PosePage, self).__init__(lab)
+        self.scope = qt.label('', wrap=True)
+        self.box.addWidget(self.scope)
+        self.box.addLayout(qt.row(
+            SideButton('Left to right', qt.LEFT, qt.RIGHT, lambda: self.run(
+                lambda: pose.mirror('l'), 'Left copied to right')),
+            SideButton('Swap sides', qt.LEFT, qt.RIGHT, lambda: self.run(
+                pose.flip, 'Sides swapped')),
+            SideButton('Right to left', qt.RIGHT, qt.LEFT, lambda: self.run(
+                lambda: pose.mirror('r'), 'Right copied to left'))))
+        self.box.addSpacing(4)
+        self.box.addWidget(self.result)
+        self.box.addWidget(self.detail)
+        self.box.addStretch(1)
+        self.save = qt.button('Save rest pose', self.save_rest, tip=(
+            'Only for rigs that are not at rest with every control at zero.\n'
+            'Put the rig in its neutral pose first.'))
+        self.box.addLayout(qt.row(
+            qt.button('Reset pose', lambda: self.run(pose.reset, 'Pose reset'),
+                      tip='Back to the rest pose.'),
+            self.save, None, qt.button('Undo', self.undo)))
+        self.scene_changed()
+
+    def scene_changed(self):
+        self.say('Pose one side, then copy it',
+                 'Click controls on the map, or drag around several.')
+        self.selection_changed()
+
+    def selection_changed(self):
+        count = len([c for c in self.lab.map.controls
+                     if c in self.lab.map.selected])
+        self.scope.setText('Acts on <b>%s</b>' % (
+            plural(count, 'selected control') if count else 'the whole rig'))
+
+    def undo(self):
+        try:
+            cmds.undo()
+        except RuntimeError:  # nothing to undo
+            return
+        self.lab.map.refresh()
+        self.say('Undone')
+
+    def save_rest(self):
+        self.save.setObjectName('')
+        self.setStyleSheet('')
+        self.say('Rest pose saved', '%s. Lasts until you open another scene.'
+                 % plural(pose.save_rest(), 'control'), qt.GOOD)
+
+    def run(self, action, done):
+        try:
+            with self.lab.busy():
+                result = action()
+        except pose.NeedsRestPose as error:
+            self.save.setObjectName('main')
+            self.setStyleSheet(' ')  # apply the new style of the button
+            self.say('Save the rest pose first', '%s. Undo your pose, press '
+                     'Save rest pose, and pose again.'
+                     % str(error).split(': ')[-1], qt.WARNING)
+            return
+        notes = []
+        for key, text in (('no_partner', 'Without a partner'),
+                          ('blocked', 'Cannot be moved')):
+            names = [checks.leaf(c) for c in result[key]]
+            if names:
+                notes.append('%s: %s%s' % (text, ', '.join(names[:3]),
+                                           '...' if len(names) > 3 else ''))
+        self.say(done, '. '.join([plural(len(result['done']), 'control')]
+                                 + notes),
+                 qt.WARNING if notes else qt.GOOD)
+        self.lab.map.refresh()
 
 
-def _status_line(name, text):
-    cmds.text(WINDOW + name, label=text, height=32, font='boldLabelFont',
-              backgroundColor=GREY)
+class _Busy(object):
+    def __enter__(self):
+        QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
+
+    def __exit__(self, *_):
+        QtWidgets.QApplication.restoreOverrideCursor()
 
 
-def show(tab=1):
-    if cmds.window(WINDOW, exists=True):
-        cmds.deleteUI(WINDOW)
-    cmds.window(WINDOW, title='Maya Pipeline QA Lab', widthHeight=(780, 380),
-                closeCommand=lambda *_: markers.clear())
-    tabs = cmds.tabLayout(WINDOW + 'Tabs', innerMarginWidth=4)
+class RigLab(MayaQWidgetDockableMixin, QtWidgets.QWidget):
 
-    _tab(tabs, 'Rig QA')
-    cmds.rowLayout(numberOfColumns=3, adjustableColumn=1,
-                   columnAttach3=('both', 'both', 'both'),
-                   columnOffset3=(0, 8, 8))
-    cmds.button(label='Check this scene', height=34, command=_check,
-                backgroundColor=BLUE)
-    cmds.optionMenu(WINDOW + 'Profile', label='Rules')
-    for name in checks.profiles():
-        cmds.menuItem(label=name)
-    cmds.optionMenu(WINDOW + 'Profile', edit=True,
-                    value=checks.profile['name'])
-    cmds.checkBox(WINDOW + 'Mark', label='Show in the 3D view', value=True,
-                  changeCommand=_mark)
-    cmds.setParent('..')
-    _status_line('CheckStatus', 'Not checked yet')
-    cmds.scrollLayout(height=230, childResizable=True)
-    cmds.columnLayout(WINDOW + 'Rows', adjustableColumn=True)
+    busy = _Busy
 
-    _tab(tabs, 'Rig Cleaner')
-    cmds.rowLayout(numberOfColumns=2, adjustableColumn=1,
-                   columnWidth2=(380, 370), columnAttach2=('both', 'both'),
-                   columnOffset2=(0, 8))
-    cmds.button(label='Find leftovers', height=34, command=_scan,
-                backgroundColor=BLUE)
-    cmds.button(label='Save a clean copy', height=34, command=_clean,
-                backgroundColor=BLUE)
-    cmds.setParent('..')
-    _status_line('CleanStatus', 'Not checked yet')
-    widths = [(1, 230), (2, BAR + 15), (3, BAR + 15)]
-    cmds.rowColumnLayout(numberOfColumns=3, columnWidth=widths,
-                         rowSpacing=(1, 5), columnAlign=[(1, 'left')])
-    for title in ('Remove', 'Before', 'After'):
-        cmds.text(label=title, align='left', font='boldLabelFont')
-    for key, label in cleaner.LABELS:
-        cmds.checkBox(WINDOW + 'Use' + key, label=label,
-                      value=key in cleaner.DEFAULT)
-        for name in ('Bar', 'Left'):
-            cmds.rowLayout(numberOfColumns=1, height=26)
-            cmds.text(WINDOW + name + key, label='', width=28, height=24,
-                      backgroundColor=GREY)
-            cmds.setParent('..')
+    def __init__(self, parent=None):
+        super(RigLab, self).__init__(parent=parent)
+        self.setObjectName(NAME)
+        self.setAttribute(QtCore.Qt.WA_StyledBackground, True)
+        self.setWindowTitle(TITLE)
+        self.setStyleSheet(qt.STYLE)
+        self.setMinimumSize(410, 420)
+        self.resize(860, 560)
 
-    _tab(tabs, 'Mirror Pose')
-    cmds.text(label='Select controls, or nothing to use the whole rig.',
-              align='left', height=24)
-    cmds.rowLayout(numberOfColumns=5, columnWidth5=(149,) * 5)
-    for label, action, done in (
-            ('Left to right', lambda: pose.mirror('l'), 'Left to right'),
-            ('Right to left', lambda: pose.mirror('r'), 'Right to left'),
-            ('Swap sides', pose.flip, 'Sides swapped'),
-            ('Reset', pose.reset, 'Reset')):
-        cmds.button(label=label, width=145, height=56,
-                    backgroundColor=GREY if label == 'Reset' else BLUE,
-                    command=lambda _, a=action, d=done: _pose(a, d))
-    cmds.button(label='Save rest pose', width=145, height=56,
-                backgroundColor=GREY, command=_save_rest)
-    cmds.setParent('..')
-    _status_line('PoseStatus', 'Ready')
+        side = self.side = QtWidgets.QFrame()
+        side.setObjectName('side')
+        side_box = QtWidgets.QVBoxLayout(side)
+        side_box.setContentsMargins(12, 12, 12, 10)
+        self.name = qt.label('', wrap=True)
+        self.count = qt.label('', 'quiet')
+        self.map = RigMap()
+        self.legend = qt.label(
+            '<span style="color:%s">Left</span>&nbsp;&nbsp; '
+            '<span style="color:%s">Center</span>&nbsp;&nbsp; '
+            '<span style="color:%s">Right</span>' % (
+                qt.LEFT, qt.CENTER, qt.RIGHT))
+        for item in (self.name, self.count):
+            side_box.addWidget(item)
+        side_box.addWidget(self.map, 1)
+        side_box.addWidget(self.legend)
 
-    cmds.tabLayout(tabs, edit=True, selectTabIndex=tab)
-    cmds.showWindow(WINDOW)
-    cmds.window(WINDOW, edit=True, widthHeight=(780, 380))
+        self.stack = QtWidgets.QStackedWidget()
+        self.tabs = QtWidgets.QButtonGroup(self)
+        bar = QtWidgets.QHBoxLayout()
+        bar.setContentsMargins(8, 0, 12, 0)
+        bar.setSpacing(0)
+        self.pages = {}
+        for index, (key, text, page) in enumerate((
+                ('check', 'Check', CheckPage), ('clean', 'Clean', CleanPage),
+                ('pose', 'Pose', PosePage))):
+            tab = qt.button(text, lambda k=key: self.open(k), 'tab')
+            tab.setCheckable(True)
+            self.tabs.addButton(tab, index)
+            bar.addWidget(tab)
+            self.pages[key] = page(self)
+            self.stack.addWidget(self.pages[key])
+        bar.addStretch(1)
+        bar.addWidget(qt.button('Add to shelf', add_to_shelf, 'tab',
+                                'Put a button for this window on the shelf '
+                                'that is open now.'))
+        main = QtWidgets.QVBoxLayout()
+        main.setSpacing(0)
+        main.addLayout(bar)
+        main.addWidget(self.stack, 1)
+        box = QtWidgets.QHBoxLayout(self)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(0)
+        box.addWidget(side, 2)
+        box.addLayout(main, 3)
+
+        self.map.on_spot = self.pages['check'].pick
+        self.map.on_select = self.pages['pose'].selection_changed
+        self.quiet = False
+        # These callbacks run at once; the scriptJob ones wait until Maya is
+        # idle and would erase the result of a cleaning.
+        self.callbacks = [om2.MSceneMessage.addCallback(
+            event, lambda *_: self.scene_changed()) for event in (
+                om2.MSceneMessage.kAfterOpen, om2.MSceneMessage.kAfterNew)]
+        self.jobs = [cmds.scriptJob(event=(name, action)) for name, action in (
+            ('SelectionChanged', self.selection_changed),
+            ('DragRelease', self.map.refresh),
+            ('timeChanged', self.time_changed))]
+        self.scene_changed()
+        self.open('check')
+
+    def open(self, key):
+        keys = ['check', 'clean', 'pose']
+        self.tabs.button(keys.index(key)).setChecked(True)
+        self.stack.setCurrentWidget(self.pages[key])
+        self.legend.setVisible(key == 'pose')
+        self.map.set_mode(key)
+        self.map.refresh()
+
+    def resizeEvent(self, event):
+        """Docked in a narrow column, the tools matter more than the map."""
+        super(RigLab, self).resizeEvent(event)
+        self.side.setVisible(event.size().width() >= NARROW)
+
+    def scene_changed(self):
+        """Another scene is open: forget the results."""
+        if self.quiet:
+            return
+        self.read_scene()
+        for page in self.pages.values():
+            page.scene_changed()
+
+    def read_scene(self):
+        self.map.refresh()
+        name = os.path.basename(cmds.file(query=True, sceneName=True))
+        self.name.setText('<b>%s</b>' % (name or 'Unsaved scene'))
+        self.count.setText('%s, %s' % (
+            plural(len(self.map.joints), 'joint'),
+            plural(len(self.map.controls), 'control')))
+
+    def time_changed(self):
+        """Follow the timeline, but never slow down playback."""
+        if self.map.isVisible() and not cmds.play(query=True, state=True):
+            self.map.refresh()
+
+    def selection_changed(self):
+        self.map.read_selection()
+        self.pages['pose'].selection_changed()
+
+    def finish(self):
+        """Remove the 3D labels and stop listening to the scene."""
+        jobs, self.jobs = self.jobs, []
+        for job in jobs:
+            if cmds.scriptJob(exists=job):
+                maya.utils.executeDeferred(cmds.scriptJob, kill=job)
+        callbacks, self.callbacks = self.callbacks, []
+        if callbacks:
+            om2.MMessage.removeCallbacks(callbacks)
+        markers.clear()
+
+    def closeEvent(self, event):
+        self.finish()
+        super(RigLab, self).closeEvent(event)
+
+    def dockCloseEventTriggered(self):
+        self.finish()
+
+
+def add_to_shelf():
+    """A button on the shelf that is open now."""
+    import maya.mel as mel
+    shelf = cmds.tabLayout(mel.eval('$rigLabShelf = $gShelfTopLevel'),
+                           query=True, selectTab=True)
+    code = ("import sys\npath = '%s'\nif path not in sys.path:\n"
+            "    sys.path.insert(0, path)\nfrom rigqa import panel\n"
+            "panel.show()" % ROOT.replace('\\', '/'))
+    return cmds.shelfButton(parent=shelf, label=TITLE, annotation=TITLE,
+                            image='kinJoint.png', sourceType='python',
+                            command=code)
+
+
+def close():
+    global _window
+    if _window is not None:
+        try:
+            _window.finish()
+            _window.close()
+            _window.deleteLater()
+        except RuntimeError:  # Maya already deleted it
+            pass
+        _window = None
+    control = NAME + 'WorkspaceControl'
+    if hasattr(cmds, 'workspaceControl') and \
+            cmds.workspaceControl(control, exists=True):
+        cmds.deleteUI(control)
+
+
+def show(page='check'):
+    """Open the window. It can be docked like any other Maya panel."""
+    global _window
+    close()
+    _window = RigLab()
+    _window.show(dockable=True)
+    _window.open(page)
+    return _window

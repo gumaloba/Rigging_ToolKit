@@ -20,7 +20,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.0, 
+    "seconds": 0.01, 
     "status": "pass"
   }, 
   "T04_keeps_children": {
@@ -28,7 +28,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.0, 
+    "seconds": 0.01, 
     "status": "pass"
   }, 
   "T05_duplicate_names": {
@@ -108,7 +108,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.62, 
+    "seconds": 0.58, 
     "status": "pass"
   }
 }

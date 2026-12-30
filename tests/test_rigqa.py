@@ -143,6 +143,23 @@ class RigQATest(unittest.TestCase):
         production.weapon()
         self.assertTrue(production.group_weapon('v2'))
 
+    def test_every_problem_has_a_title_and_advice(self):
+        import re
+        from rigqa import advice, markers
+        with open(checks.__file__.replace('.pyc', '.py')) as source:
+            codes = set(re.findall(r"'([A-Z]{3,}(?:_[A-Z]+)+)'",
+                                   source.read()))
+        self.assertGreater(len(codes), 8)
+        self.assertEqual(sorted(codes - set(advice.ADVICE)), [])
+        self.assertEqual(sorted(codes - set(markers.TITLES)), [])
+
+    def test_map_reads_bones_and_controls(self):
+        from rigqa import rigmap
+        joints, bones, controls = rigmap.read_scene()
+        self.assertEqual(len(joints), len(checks.joints()))
+        self.assertEqual(len(controls), len(checks.controls()))
+        self.assertTrue(all(a in joints and b in joints for a, b in bones))
+
     def test_panel_lists_errors_first(self):
         from rigqa import panel
         scenes.bad_names()

@@ -168,7 +168,7 @@
     "maya": "Autodesk Maya 2016 SP6", 
     "python": "2.7.6", 
     "scene": "R11_heavy_2000_joints.ma", 
-    "seconds": 0.33, 
+    "seconds": 0.34, 
     "source_unchanged": true, 
     "status": "pass"
   }

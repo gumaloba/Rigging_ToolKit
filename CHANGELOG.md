@@ -1,5 +1,12 @@
 # Release notes
 
+## Rig Lab window 2.0 (2026-12-30)
+
+- **New:** one dockable window for Rig QA, Rig Cleaner and Mirror Pose, with a map of the rig.
+- **New:** each problem explains what it causes and who fixes it. The report can be copied.
+- **New:** controls can be picked on the map, and the window can be added to the shelf.
+- **Changed:** built with Qt instead of Maya's basic controls. Works in Maya 2016 and 2020.
+
 ## Mirror Pose 1.0 (2026-12-30)
 
 - Mirror, swap sides and reset, on the selected controls or the whole rig.

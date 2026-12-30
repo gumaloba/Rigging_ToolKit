@@ -27,6 +27,7 @@ TITLES = {
     'NEWER_MAYA': 'Newer Maya version',
     'MISSING_TEXTURE': 'Missing texture',
     'MISSING_REFERENCE': 'Missing file',
+    'EMPTY_SCENE': 'Empty scene',
 }
 
 
