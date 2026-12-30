@@ -36,7 +36,7 @@
       "v1": "ok", 
       "v2": "raised ValueError"
     }, 
-    "seconds": 0.01, 
+    "seconds": 0.0, 
     "status": "regression"
   }, 
   "T06_namespace": {
@@ -68,7 +68,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.01, 
+    "seconds": 0.0, 
     "status": "pass"
   }, 
   "T10_batch_is_atomic": {
@@ -108,7 +108,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.81, 
+    "seconds": 0.82, 
     "status": "pass"
   }
 }

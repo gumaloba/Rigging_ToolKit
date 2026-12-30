@@ -1,0 +1,67 @@
+{
+  "clean": {
+    "findings": [
+      [
+        "namespaces", 
+        0
+      ], 
+      [
+        "plugins", 
+        1
+      ], 
+      [
+        "scripts", 
+        18
+      ], 
+      [
+        "shading", 
+        48
+      ], 
+      [
+        "unknown", 
+        30
+      ]
+    ], 
+    "status": "ok"
+  }, 
+  "labels": {
+    "findings": [
+      "Constraint without driver", 
+      "Control left posed", 
+      "Missing texture", 
+      "Stray joint", 
+      "Wrong joint scale", 
+      "Wrong name"
+    ], 
+    "status": "ok"
+  }, 
+  "mirror": {
+    "findings": [
+      "r_arm001_CTRL", 
+      "r_arm002_CTRL", 
+      "r_clavicle001_CTRL", 
+      "r_foot001_CTRL", 
+      "r_hand001_CTRL", 
+      "r_knee001_CTRL"
+    ], 
+    "status": "ok"
+  }, 
+  "side_name": {
+    "findings": [
+      [
+        "SIDE_NAME_MISMATCH", 
+        "l_footFron001_CTRL"
+      ]
+    ], 
+    "status": "found"
+  }, 
+  "skin": {
+    "findings": [
+      [
+        "SKIN_NOT_WORKING", 
+        "skinCluster1"
+      ]
+    ], 
+    "status": "found"
+  }
+}

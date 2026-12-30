@@ -20,6 +20,18 @@
 | R12 | Animated control; animated control with another channel left posed | No findings; warning |
 | R13 | Shot with two characters; one with a stray joint | No findings; error |
 | R14 | Production-like rig and shot, faulty and corrected | Exact expected findings; none when corrected |
+| R15 | Another naming style with the `flexible` profile; stray joint | No findings; error |
+| R16 | Left and right names that almost match | Warning |
+| R17 | Skin without a mesh; file saved in a newer Maya | Error; warning |
+| R18 | Labels shown, then scene saved | No label in the file, scene not marked as modified |
+| C01 | Rig with 97 leftovers | All removed in a copy, original unchanged, rig works the same |
+| C02 | Scripts not chosen; used materials; texture read by a deformer | Kept |
+| C03 | Rig damaged so that it only shows when posed | Difference reported |
+| C04 | File saved in a newer Maya; copy that already exists | Refused |
+| M01 | Pose mirrored on the production-like rig | Both sides symmetric within 0.001 |
+| M02 | Equal, opposite, negative-scale and unrelated axes; different rotate order | Symmetric |
+| M03 | Negative scale on a control | Refused until the rest pose is saved |
+| M04 | Swap twice; undo; animated, locked and unpaired controls | Same pose; restored; keyed; reported |
 | S01 | Scene with an embedded script | Script does not run |
 
 **Severity:** *error* breaks the rig or loses data; *warning* breaks a convention or hinders animation; *load error* means the scene could not be checked.

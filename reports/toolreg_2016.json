@@ -12,7 +12,7 @@
       "v1": "ok", 
       "v2": "control moved in world space"
     }, 
-    "seconds": 0.01, 
+    "seconds": 0.0, 
     "status": "regression"
   }, 
   "T03_keeps_parent": {
@@ -44,7 +44,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.0, 
+    "seconds": 0.01, 
     "status": "pass"
   }, 
   "T07_nested_batch": {
@@ -60,7 +60,7 @@
       "v1": "ok", 
       "v2": "one undo does not restore the scene"
     }, 
-    "seconds": 0.0, 
+    "seconds": 0.01, 
     "status": "regression"
   }, 
   "T09_missing_node": {
@@ -76,7 +76,7 @@
       "v1": "ok", 
       "v2": "scene changed after a rejected call"
     }, 
-    "seconds": 0.01, 
+    "seconds": 0.0, 
     "status": "regression"
   }, 
   "T11_locked_channel": {
@@ -108,7 +108,7 @@
       "v1": "ok", 
       "v2": "ok"
     }, 
-    "seconds": 0.61, 
+    "seconds": 0.62, 
     "status": "pass"
   }
 }

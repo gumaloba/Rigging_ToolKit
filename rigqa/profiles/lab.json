@@ -1,0 +1,9 @@
+{
+  "description": "Strict: l_armUpper001_JNT, offset groups ending in _OFF or _SDK, one skeleton.",
+  "joint_name": "^(l|r|x)_[a-z][a-zA-Z]*\\d{3}_JNT$",
+  "control_name": "^(l|r|x)_[a-z][a-zA-Z]*\\d{3}_CTRL$",
+  "name_example": "side_name001",
+  "offset_name": "_(OFF|SDK)$",
+  "offset_example": "_OFF or _SDK",
+  "single_skeleton": true
+}

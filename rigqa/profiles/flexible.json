@@ -1,0 +1,9 @@
+{
+  "description": "Flexible: l_armIK_CTRL under l_armIKCTRL_GRP, optional digits, skeleton split into modules.",
+  "joint_name": "^(l|r|x)_[a-zA-Z][a-zA-Z0-9]*_JNT$",
+  "control_name": "^(l|r|x)_[a-zA-Z][a-zA-Z0-9]*_CTRL$",
+  "name_example": "side_name",
+  "offset_name": "(_OFF|_SDK|_GRP)$",
+  "offset_example": "_OFF, _SDK or _GRP",
+  "single_skeleton": false
+}

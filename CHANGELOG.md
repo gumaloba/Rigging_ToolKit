@@ -1,5 +1,20 @@
 # Release notes
 
+## Mirror Pose 1.0 (2026-12-30)
+
+- Mirror, swap sides and reset, on the selected controls or the whole rig.
+- **Known limit:** left/right switches on one central control are not mirrored.
+
+## Rig Cleaner 1.0 (2026-12-30)
+
+- Removes leftovers in a copy and compares it with the original, at rest and posed.
+
+## Rig QA 1.2 (2026-12-30)
+
+- **New:** labels in the 3D view, rule profiles, and a check for left/right names that almost match.
+- **New:** skins without a mesh and files saved in a newer Maya are reported ([BUG-005](bugs/BUG-005.md)).
+- **Changed:** the panel has one tab per tool.
+
 ## Rig QA 1.1 (2026-12-30)
 
 - **New:** panel for the open scene (`rigqa/panel.py`).

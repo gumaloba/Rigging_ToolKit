@@ -5,7 +5,10 @@ Compatible with Python 2.7 (Maya 2016) and Python 3.7+ (newer Maya versions).
 """
 from __future__ import absolute_import, division, print_function
 
+import difflib
 import glob
+import io
+import json
 import os
 import re
 
@@ -15,10 +18,26 @@ ERROR = 'error'
 WARNING = 'warning'
 TOLERANCE = 1e-4
 
-# side _ camelCaseName + 3 digits _ SUFFIX, e.g. l_armUpper001_JNT
-NAME_PATTERN = re.compile(r'^(l|r|x)_([a-z][a-zA-Z]*)(\d{3})_([A-Z]{2,4})$')
 NON_CONTROL_CURVES = ('CRV',)
-OFFSET_SUFFIXES = ('OFF', 'SDK')
+PROFILES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'profiles')
+DEFAULT_PROFILE = 'lab'
+profile = {}
+
+
+def profiles():
+    return sorted(f[:-5] for f in os.listdir(PROFILES) if f.endswith('.json'))
+
+
+def use_profile(name):
+    """Load the studio rules (names, offset groups...) from profiles/."""
+    with io.open(os.path.join(PROFILES, name + '.json'),
+                 encoding='utf-8') as handle:
+        rules = json.load(handle)
+    profile.clear()
+    profile.update(rules, name=name)
+
+
+use_profile(DEFAULT_PROFILE)
 
 
 def finding(code, severity, node, message):
@@ -89,9 +108,11 @@ def check_control_offset():
     out = []
     for ctrl in controls():
         parent = cmds.listRelatives(ctrl, parent=True, fullPath=True) or []
-        if not parent or suffix(parent[0]) not in OFFSET_SUFFIXES:
+        if not parent or not re.search(profile['offset_name'],
+                                       leaf(parent[0])):
             out.append(finding('CTRL_NO_OFFSET', WARNING, ctrl,
-                               'Parent is not an offset group (_OFF or _SDK).'))
+                               'Parent is not an offset group (%s).'
+                               % profile['offset_example']))
     return out
 
 
@@ -118,18 +139,50 @@ def check_duplicate_names():
 def check_naming():
     out = []
     ctrls = controls()
-    for expected, nodes in (('JNT', joints()), ('CTRL', ctrls)):
+    for expected, rule, nodes in (('JNT', 'joint_name', joints()),
+                                  ('CTRL', 'control_name', ctrls)):
         for node in nodes:
-            match = NAME_PATTERN.match(leaf(node))
-            if not match or match.group(4) != expected:
+            if not re.match(profile[rule], leaf(node)):
                 out.append(finding(
-                    'NAME_CONVENTION', WARNING, node,
-                    'Expected side_name001_%s.' % expected))
+                    'NAME_CONVENTION', WARNING, node, 'Expected %s_%s.'
+                    % (profile['name_example'], expected)))
+    return out
+
+
+def check_side_names():
+    """Left and right controls whose names almost match: likely a typo.
+
+    A control with no similar partner is not reported: it can be intended.
+    """
+    out = []
+    sides = {}
+    for ctrl in controls():
+        name = leaf(ctrl)
+        if name[:2] in ('l_', 'r_'):
+            sides.setdefault(namespace(ctrl), {'l_': {}, 'r_': {}})[
+                name[:2]][name[2:]] = ctrl
+    for pair in sides.values():
+        left = sorted(set(pair['l_']) - set(pair['r_']))
+        right = sorted(set(pair['r_']) - set(pair['l_']))
+        for name in left:
+            # Numbers must match: l_toe01 and r_toe02 are different controls.
+            same = [r for r in right
+                    if re.findall(r'\d+', r) == re.findall(r'\d+', name)]
+            close = difflib.get_close_matches(name, same, 1, 0.9)
+            if close:
+                right.remove(close[0])
+                out.append(finding('SIDE_NAME_MISMATCH', WARNING,
+                                   pair['l_'][name], 'Its right side is named '
+                                   'r_%s.' % close[0]))
     return out
 
 
 def check_joint_hierarchy():
-    """In each namespace, the skeleton with most joints is the main one."""
+    """In each namespace, the skeleton with most joints is the main one.
+
+    Without the single_skeleton rule, only joints left outside every group
+    are reported.
+    """
     all_joints = set(joints())
     trees = {}
     for joint in all_joints:
@@ -142,7 +195,8 @@ def check_joint_hierarchy():
         main.setdefault(namespace(root), root)
     return [finding('JOINT_OUTSIDE_ROOT', ERROR, root,
                     'Not under main root %s.' % main[namespace(root)])
-            for root in sorted(trees) if root != main[namespace(root)]]
+            for root in sorted(trees) if root != main[namespace(root)] and
+            (profile['single_skeleton'] or root.count('|') == 1)]
 
 
 def check_constraints():
@@ -157,6 +211,32 @@ def check_constraints():
             out.append(finding('CONSTRAINT_NO_SOURCE', ERROR, node,
                                'No driver object is connected.'))
     return out
+
+
+def check_skins():
+    """A skin that lost its mesh: joints move, the character does not."""
+    out = []
+    for skin in sorted(cmds.ls(type='skinCluster') or []):
+        if cmds.skinCluster(skin, query=True, influence=True) and \
+                not cmds.skinCluster(skin, query=True, geometry=True):
+            out.append(finding('SKIN_NOT_WORKING', ERROR, skin,
+                               'Its mesh does not follow the joints.'))
+    return out
+
+
+def newer_version():
+    """The Maya version that saved the scene, if it is newer than this one."""
+    saved = (cmds.fileInfo('version', query=True) or [''])[0]
+    years = [re.search(r'20\d\d', v) for v in (saved, cmds.about(version=True))]
+    if all(years) and years[0].group() > years[1].group():
+        return years[0].group()
+    return ''
+
+
+def check_version():
+    saved = newer_version()
+    return [finding('NEWER_MAYA', WARNING, '', 'Saved with Maya %s. Data can '
+                    'be lost in this version.' % saved)] if saved else []
 
 
 def _file_exists(path):
@@ -193,7 +273,9 @@ def check_missing_files():
 
 CHECKS = (check_empty, check_control_zeroed, check_control_offset,
           check_joint_scale, check_duplicate_names, check_naming,
-          check_joint_hierarchy, check_constraints, check_missing_files)
+          check_side_names,
+          check_joint_hierarchy, check_constraints, check_skins,
+          check_version, check_missing_files)
 
 
 def run_all():

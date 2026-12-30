@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Validate Maya scenes without modifying them.
 
-    mayapy -m rigqa.run scene.ma [more.mb] [--json report.json]
+    mayapy -m rigqa.run scene.ma [more.mb] [--profile flexible] [--json report.json]
 
 Exit codes: 0 no errors, 1 errors found, 2 a scene could not be checked.
 """
@@ -123,10 +123,17 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description='Read-only Maya rig QA')
     parser.add_argument('scenes', nargs='+', type=_decode)
     parser.add_argument('--json', type=_decode, help='write a JSON report')
+    parser.add_argument('--profile', default='lab',
+                        help='rules in rigqa/profiles (default: lab)')
     args = parser.parse_args(argv)
 
     import maya.standalone
     maya.standalone.initialize(name='python')
+    from rigqa import checks
+    if args.profile not in checks.profiles():
+        parser.error('Unknown profile. Use one of: '
+                     + ', '.join(checks.profiles()))
+    checks.use_profile(args.profile)
     reports = [check_file(scene) for scene in args.scenes]
     out = getattr(sys.stdout, 'buffer', sys.stdout)
     for report in reports:

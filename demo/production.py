@@ -5,6 +5,7 @@
 
     hero_rig_v001.ma            rig delivered with typical mistakes
     hero_rig_v002.ma            the same rig, corrected
+    hero_rig_dirty_v001.ma      the correct rig with leftovers of an old project
     crate_prop_v001.ma          prop
     seq010_sh020_anim_v001.ma   animated shot with a missing prop
     seq010_sh020_anim_v002.ma   the same shot, corrected
@@ -215,6 +216,35 @@ def break_rig():
     cmds.createNode('joint', name='joint1')
 
 
+def add_leftovers():
+    """What a rig collects after being copied from project to project."""
+    cmds.namespace(add='oldShow')
+    for index in range(1, 25):
+        name = 'oldShow:x_old%03d' % index
+        _material(name, (.5, .5, .5))
+        texture = cmds.shadingNode('file', asTexture=True, name=name + '_TEX')
+        cmds.setAttr(texture + '.fileTextureName',
+                     'X:/old_show/old%03d.png' % index, type='string')
+        cmds.connectAttr(texture + '.outColor', name + '_MAT.color')
+    for index in range(1, 19):
+        cmds.scriptNode(name='oldShow_publish%03d' % index, scriptType=0,
+                        beforeScript='// old publishing tool')
+
+
+def _add_unknown(path):
+    """Nodes of a plug-in that is not installed."""
+    with io.open(path, encoding='utf-8') as handle:
+        text = handle.read()
+    nodes = ''.join(u'createNode oldRendererSettings -n "oldRender%03d";\n'
+                    % i for i in range(1, 31))
+    text = text.replace(u'currentUnit', u'requires -nodeType '
+                        u'"oldRendererSettings" "oldRenderer" "1.0";\n'
+                        u'currentUnit', 1)
+    text = text.replace(u'// End of', nodes + u'// End of', 1)
+    with io.open(path, 'w', encoding='utf-8') as handle:
+        handle.write(text)
+
+
 def _key(node, attr, values):
     for frame, value in zip((1, 7, 13, 19, 25), values):
         cmds.setKeyframe(node, attribute=attr, time=frame, value=value)
@@ -274,8 +304,14 @@ def write_all():
     if not os.path.isdir(FOLDER):
         os.makedirs(FOLDER)
     _write_texture(FOLDER + '/hero_cloth.png')
+    copy = FOLDER + '/hero_rig_dirty_v001_clean.ma'
+    if os.path.isfile(copy):  # from an earlier demo
+        os.remove(copy)
     build_rig()
     _save('hero_rig_v002.ma')
+    add_leftovers()
+    _add_unknown(_save('hero_rig_dirty_v001.ma'))
+    build_rig()
     break_rig()
     _save('hero_rig_v001.ma')
     build_prop()
@@ -287,6 +323,17 @@ def write_all():
     _save('seq010_sh020_anim_v001.ma')
     cmds.file(new=True, force=True)
     os.remove(lost)
+
+
+def fight_pose():
+    """Pose only the left side, ready to be mirrored."""
+    for ctrl, attr, value in (
+            ('l_arm001', 'rotateZ', 62), ('l_arm001', 'rotateY', -25),
+            ('l_arm002', 'rotateY', -70), ('l_arm002', 'rotateZ', 20),
+            ('l_foot001', 'translateZ', 3), ('l_foot001', 'translateX', 1.2),
+            ('l_foot001', 'rotateY', 25), ('l_knee001', 'translateX', 1.5),
+            ('x_cog001', 'translateY', -.9)):
+        cmds.setAttr('%s_CTRL.%s' % (ctrl, attr), value)
 
 
 def weapon():
