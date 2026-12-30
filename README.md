@@ -1,41 +1,49 @@
 # Maya Pipeline QA Lab
 
-A small QA portfolio for Maya pipeline tools: read-only rig validation, automated tests on synthetic scenes, and cross-version regression.
+A QA portfolio for Maya pipeline tools: read-only rig validation, version-to-version regression, and AI drafts that a person must approve.
 
-| Module | Status |
+**37 automated tests pass on Maya 2016 and 2020, with identical results on both.** They found two real bugs in this project's own code:
+
+- [BUG-001](bugs/BUG-001.md): Maya opened a corrupt file without raising an error, so the validator accepted it.
+- [BUG-003](bugs/BUG-003.md): the rigging tool moved some controls. All 14 hand-planned cases had passed; an AI-proposed edge case exposed it.
+
+| Module | What it does |
 |---|---|
-| **Rig QA**: finds rig errors without modifying the scene | Done |
-| **Tool Regression**: compares two versions of a rigging tool | Done |
-| **AI assist**: drafts bug reports and edge cases for human review | Done |
+| [Rig QA](rigqa) | Finds rig errors and proves the source file did not change |
+| [Tool Regression](toolreg) | Runs the same cases on two versions of a [rigging tool](create_group) |
+| [AI assist](ai_assist) | Drafts bug reports and edge cases for human review |
 
-## Run
+## Run it
+
+Run these from the repository root. Nothing needs to be installed besides Maya.
 
 ```powershell
-# All suites on both Maya versions, plus a parity check
+# Everything, on both Maya versions
 powershell -ExecutionPolicy Bypass -File run_tests.ps1
 ```
 
 ```powershell
-# One scene (run from the repository root)
-& "C:\Program Files\Autodesk\Maya2016\bin\mayapy.exe" -m rigqa.run scene.ma --json report.json
+# Create three demo scenes in .tmp\demo
+& "C:\Program Files\Autodesk\Maya2020\bin\mayapy.exe" -m demo.demo
 ```
 
-Exit codes: `0` no errors, `1` errors found, `2` a scene could not be checked.
+```powershell
+# Check a scene: exit code 0 = no errors, 1 = errors, 2 = could not be checked
+& "C:\Program Files\Autodesk\Maya2020\bin\mayapy.exe" -m rigqa.run .tmp\demo\broken.ma --json .tmp\report.json
+```
 
 ```powershell
-# Compare two versions of the tool
+# Compare two tool versions: exit code 0 = no regressions, 1 = regressions
 & "C:\Program Files\Autodesk\Maya2020\bin\mayapy.exe" -m toolreg.run --baseline v1 --candidate v2
 ```
 
-Exit codes: `0` no regressions, `1` regressions found.
+## Rig QA
 
-## What Rig QA checks
+Checks controls (zeroed, offset group), joints (scale, single root), names (duplicates, convention), constraints without a driver, missing references and textures, and empty, corrupt or truncated files. The source file's SHA-256 is compared before and after each check.
 
-Controls (zeroed, offset group), joints (scale, single root), names (duplicates, convention), constraints without a driver, missing references and textures, and empty, corrupt or truncated files.
+## Tool Regression
 
-## What Tool Regression shows
-
-`create_group` puts a zeroed offset group above each control. v1 is the baseline. v2 adds a `suffix` option and contains **four defects planted on purpose**. The same 14 cases run on both:
+`create_group` puts a zeroed offset group above each control. v2 adds a `suffix` option and contains **four defects planted on purpose**. The suite finds exactly those four:
 
 | Planted defect in v2 | Caught by |
 |---|---|
@@ -44,42 +52,34 @@ Controls (zeroed, offset group), joints (scale, single root), names (duplicates,
 | Undo chunk removed | T08: one undo does not restore the scene |
 | Validation inside the loop | T10: a rejected batch leaves the scene changed |
 
-The other 10 cases pass on both versions.
-
 ## AI assist
 
-Fixed rules decide what passes or fails. AI only writes drafts, and a person approves each one.
+Fixed rules decide what passes or fails. AI only writes drafts.
 
-1. `ai_assist.request` collects real test evidence into a request file.
-2. The model answers with a bug draft, or with edge cases described as data.
-3. `ai_assist.guard` refuses drafts with invented nodes or Maya versions, lowered severity, unknown fields or outdated evidence.
-4. `ai_assist.review` records who approved or rejected each draft. Only approved cases become tests.
+1. Real test evidence is saved in a request file.
+2. The model answers with a bug draft, or with edge cases described as data, never as code.
+3. Rules refuse drafts with invented nodes or Maya versions, lowered severity, unknown fields or outdated evidence.
+4. A person approves or rejects each draft. Only approved cases become tests.
 
-```powershell
-& "C:\Program Files\Autodesk\Maya2020\bin\mayapy.exe" -m ai_assist.review list
-```
+The saved drafts were written by Claude Opus 5.6 in a Claude Code session, so the demo needs no API key. `ai_assist/live.py` requests new ones through the Claude API; **it has not been run yet**.
 
-**Result:** two of the six proposed cases failed on v1.0, which had passed all 14 existing cases. It was a real defect, not a planted one: see [BUG-003](bugs/BUG-003.md). v1.1 fixes it, and the six approved cases are now part of the test suite.
+## QA documents
 
-The demo needs no API key. The saved drafts were written by Claude Opus 5.6 in a Claude Code session. `ai_assist/live.py` requests new ones through the Claude API; **it has not been run yet**.
-
-## Documents
-
-See [TEST_PLAN.md](TEST_PLAN.md) for cases, [reports](reports) for real results, and [BUG-001](bugs/BUG-001.md) for a real bug this suite caught in its own tool. [BUG-002](bugs/BUG-002.md) documents a planted one, and [AI-T02](bugs/AI-T02_rotated.md) and [AI-R07](bugs/AI-R07_orphan_constraint.md) are approved AI drafts.
+- [Test plan](TEST_PLAN.md) and [results](reports)
+- [Release notes](CHANGELOG.md)
+- Bug reports: [BUG-001](bugs/BUG-001.md) and [BUG-003](bugs/BUG-003.md) (real), [BUG-002](bugs/BUG-002.md) (planted), [AI-T02](bugs/AI-T02_rotated.md) and [AI-R07](bugs/AI-R07_orphan_constraint.md) (AI drafts, approved)
 
 ## Tested on
 
-| Maya | Interpreter |
-|---|---|
-| 2016 SP6 | `mayapy`, Python 2.7.6 |
-| 2020.4 | `mayapy`, Python 2.7.11 |
+Windows, without the Maya UI: Maya 2016 SP6 (Python 2.7.6) and Maya 2020.4 (Python 2.7.11).
 
 ## Limits
 
 - Python 3 (Maya 2022 and later) is **not tested**. The code avoids Python 2-only syntax, but no result is claimed.
-- The AI rules catch invented names and versions, not every wrong statement. Human review is still required.
-- Windows only. No Linux, macOS, Houdini or render farm coverage.
-- Script nodes are disabled when a scene is opened, but `.ma` files are still parsed by Maya. This is not a sandbox for untrusted files.
-- Maya reports nothing when a saved connection points to a missing node, so Rig QA cannot flag it.
+- No Linux, macOS, Houdini or render farm coverage.
+- The AI rules catch invented names and versions, not every wrong statement.
+- Script nodes are disabled when a scene is opened, but Maya still parses the file. This is not a sandbox for untrusted files.
+- Connections to missing nodes are not detected, because Maya does not report them.
 - Naming rules follow one convention: `l_armUpper001_JNT`.
-- All scenes are synthetic. No production data is used.
+
+All scenes are synthetic; no production data is used. Built with Claude Code.
