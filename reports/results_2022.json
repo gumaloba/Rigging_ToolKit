@@ -1,0 +1,175 @@
+{
+  "R01_clean": {
+    "findings": [], 
+    "maya": "Autodesk MAYA 2022.3", 
+    "python": "2.7.11", 
+    "scene": "R01_clean.ma", 
+    "seconds": 0.05, 
+    "source_unchanged": true, 
+    "status": "pass"
+  }, 
+  "R02_not_zeroed": {
+    "findings": [
+      {
+        "code": "CTRL_NOT_ZEROED", 
+        "message": "Not at default: translate", 
+        "node": "|x_rig001_GRP|x_spine001_OFF|x_spine001_CTRL", 
+        "severity": "warning"
+      }
+    ], 
+    "maya": "Autodesk MAYA 2022.3", 
+    "python": "2.7.11", 
+    "scene": "R02_not_zeroed.ma", 
+    "seconds": 0.05, 
+    "source_unchanged": true, 
+    "status": "warnings"
+  }, 
+  "R03_no_offset": {
+    "findings": [
+      {
+        "code": "CTRL_NO_OFFSET", 
+        "message": "Parent is not an offset group (_OFF or _SDK).", 
+        "node": "|x_rig001_GRP|x_spine001_CTRL", 
+        "severity": "warning"
+      }
+    ], 
+    "maya": "Autodesk MAYA 2022.3", 
+    "python": "2.7.11", 
+    "scene": "R03_no_offset.ma", 
+    "seconds": 0.04, 
+    "source_unchanged": true, 
+    "status": "warnings"
+  }, 
+  "R04_joint_scale": {
+    "findings": [
+      {
+        "code": "JOINT_SCALE", 
+        "message": "Scale is (-1, 1, 1), expected 1.", 
+        "node": "|x_rig001_GRP|x_root001_JNT|x_spine001_JNT", 
+        "severity": "error"
+      }, 
+      {
+        "code": "JOINT_SCALE", 
+        "message": "Scale is (1, 2, 1), expected 1.", 
+        "node": "|x_rig001_GRP|x_root001_JNT|x_spine001_JNT|x_spine002_JNT", 
+        "severity": "error"
+      }
+    ], 
+    "maya": "Autodesk MAYA 2022.3", 
+    "python": "2.7.11", 
+    "scene": "R04_joint_scale.ma", 
+    "seconds": 0.06, 
+    "source_unchanged": true, 
+    "status": "fail"
+  }, 
+  "R05_names": {
+    "findings": [
+      {
+        "code": "DUPLICATE_NAME", 
+        "message": "Short name is not unique.", 
+        "node": "|x_rig001_GRP|x_a001_GRP|x_dup001_GRP", 
+        "severity": "error"
+      }, 
+      {
+        "code": "DUPLICATE_NAME", 
+        "message": "Short name is not unique.", 
+        "node": "|x_rig001_GRP|x_b001_GRP|x_dup001_GRP", 
+        "severity": "error"
+      }, 
+      {
+        "code": "NAME_CONVENTION", 
+        "message": "Expected side_name001_JNT.", 
+        "node": "|x_rig001_GRP|x_root001_JNT|x_spine001_JNT|x_spine002_JNT|Joint1", 
+        "severity": "warning"
+      }
+    ], 
+    "maya": "Autodesk MAYA 2022.3", 
+    "python": "2.7.11", 
+    "scene": "R05_names.ma", 
+    "seconds": 0.04, 
+    "source_unchanged": true, 
+    "status": "fail"
+  }, 
+  "R06_stray_joint": {
+    "findings": [
+      {
+        "code": "JOINT_OUTSIDE_ROOT", 
+        "message": "Not under main root |x_rig001_GRP|x_root001_JNT.", 
+        "node": "|x_rig001_GRP|l_lost001_JNT", 
+        "severity": "error"
+      }
+    ], 
+    "maya": "Autodesk MAYA 2022.3", 
+    "python": "2.7.11", 
+    "scene": "R06_stray_joint.ma", 
+    "seconds": 0.05, 
+    "source_unchanged": true, 
+    "status": "fail"
+  }, 
+  "R07_orphan_constraint": {
+    "findings": [
+      {
+        "code": "CONSTRAINT_NO_SOURCE", 
+        "message": "No driver object is connected.", 
+        "node": "|x_rig001_GRP|x_root001_JNT|x_spine001_JNT|x_spine001_PAC", 
+        "severity": "error"
+      }
+    ], 
+    "maya": "Autodesk MAYA 2022.3", 
+    "python": "2.7.11", 
+    "scene": "R07_orphan_constraint.ma", 
+    "seconds": 0.04, 
+    "source_unchanged": true, 
+    "status": "fail"
+  }, 
+  "R08_missing_texture": {
+    "findings": [
+      {
+        "code": "MISSING_TEXTURE", 
+        "message": "File not found: C:/missing/skin.png", 
+        "node": "x_skin001_TEX", 
+        "severity": "error"
+      }
+    ], 
+    "maya": "Autodesk MAYA 2022.3", 
+    "python": "2.7.11", 
+    "scene": "R08_missing_texture.ma", 
+    "seconds": 0.06, 
+    "source_unchanged": true, 
+    "status": "fail"
+  }, 
+  "R09_empty": {
+    "findings": [
+      {
+        "code": "EMPTY_SCENE", 
+        "message": "Scene has no rig nodes.", 
+        "node": "", 
+        "severity": "warning"
+      }
+    ], 
+    "maya": "Autodesk MAYA 2022.3", 
+    "python": "2.7.11", 
+    "scene": "R09_empty.ma", 
+    "seconds": 0.05, 
+    "source_unchanged": true, 
+    "status": "warnings"
+  }, 
+  "R10_namespace": {
+    "findings": [], 
+    "maya": "Autodesk MAYA 2022.3", 
+    "python": "2.7.11", 
+    "scene": "R10_namespace.ma", 
+    "seconds": 0.04, 
+    "source_unchanged": true, 
+    "status": "pass"
+  }, 
+  "R11_heavy_2000_joints": {
+    "findings": [], 
+    "maya": "Autodesk MAYA 2022.3", 
+    "python": "2.7.11", 
+    "scene": "R11_heavy_2000_joints.ma", 
+    "seconds": 0.58, 
+    "source_unchanged": true, 
+    "status": "pass"
+  }
+}
